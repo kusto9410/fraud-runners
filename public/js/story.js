@@ -61,7 +61,7 @@ DATA.story = {
     coach_vault: 'The Vault pays most.',
     coach_suspicion: 'Draining raises Suspicion. Move on.',
     coach_terms: 'Wait on Terms. Suspicion drops.',
-    coach_captcha: 'Checkbox flashing. Leave that account.',
+    coach_captcha: 'Checkbox flashing. Hop to another account.',
     coach_otp: 'Code shaking. Hop away.',
     coach_bag: 'Tap the bag before it gets away!',
     coach_tip: 'Tap Cashback. Your rival gets a checkbox.',
@@ -73,8 +73,8 @@ DATA.story = {
     hit_otp: ['Code sent. Probably.', 'Code expired.', 'We\'ll wait.'],
     hit_suspicion: ['Frozen for your protection.', 'Unusual activity noticed.'],
     bag_out: 'Tap the bag!',
-    bag_saved: ['Reversal cancelled.', 'Funds recovered.'],
-    bag_lost: ['Sent to rival.', 'Transfer complete.'],
+    bag_saved: ['Bag recovered.', 'You got it back.'],
+    bag_lost: ['Bag lost to rival.', 'Bag went to rival.'],
     bag_gift: ['Incoming transfer.', 'Rival\'s loss credited.'],
     tip_used: ['Checkbox sent to rival.', 'Rival is being verified.'],
     tip_incoming: ['Rival sent a checkbox.', 'Courtesy of your rival.'],
@@ -86,10 +86,10 @@ DATA.story = {
 
     // ---- end of round: what happened, plainly -------------------------------
     end_win: 'You win by {margin}',
-    end_lose: 'Rival wins by {margin}',
+    end_lose: 'You lose by {margin}',
     end_draw: 'Dead level',
     end_you: 'You took {loot}',
-    end_rival: 'Rival took {rivalLoot}',
+    end_rival: 'They took {rivalLoot}',
     again: 'Go again',
     menu: 'New rival',
 
@@ -98,8 +98,8 @@ DATA.story = {
     // Without round, say() picks one at random.
     rank: 'Today\'s raids: you are #{rank} of {of}',
     crowd: 'This room has drained',
-    crowd_goal: '{total} of {goal}',
-    email_from: 'From: His Serene Highness',
+    crowd_goal: 'All players today: {total} of {goal} drained',
+    email_from: 'His Serene Highness writes:',
     line_win: [
       'Dear Esteemed Nephew, you are my heir.',
       'Dear Nephew, still my heir. One small fee remains.',
