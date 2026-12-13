@@ -1,6 +1,7 @@
 // Rules table for Fraud Runners. Owner: game lead. Every tunable number lives here.
 window.DATA = window.DATA || {};
 window.DATA.levels = {
+  rev: 'r3',             // bump on every rules change; the engine appends it to GAME.BUILD
   round: {
     secs: 60,          // length of one round
     hardCap: 75,       // the round is force-ended here whatever happens
