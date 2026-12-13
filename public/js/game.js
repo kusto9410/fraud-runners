@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e7' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e8' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -92,7 +92,7 @@
     r.x = r.tx = q.x; r.y = r.ty = q.y; r.air = false; r.rest = 0; r.stash = 0; r.think = 1.2; r.on = null;
     r.ghost = S.mode !== 'pair'; r.connected = !r.ghost;
     S.demo = demo ? 4 : 0; S.phase = demo ? 'intro' : 'play';
-    $('end').hidden = true; $('pair').hidden = true; $('menu').hidden = !demo; tint();
+    $('end').hidden = true; if (!(demo && !$('pair').hidden)) { $('pair').hidden = true; $('menu').hidden = !demo; } tint();
     $('youname').textContent = say('you', null, 'You') + (S.myName ? ' · ' + S.myName : '');
     $('rivname').textContent = r.ghost ? say('ghost', null, 'Ghost') : (S.rivalName || say('rival', null, 'Rival'));
     $('xlabel').textContent = say('suspicion', null, 'Suspicion');
@@ -330,7 +330,7 @@
     $('endnet').textContent = out.join('\n');
     if (goal && typeof b.crowd === 'number') {
       var mine = Math.round(S.stash), full; b.crowd = Math.max(b.crowd, mine); full = b.crowd >= goal;
-      $('crowdline').textContent = full && (say('crowd_emptied') || say('emptied')) ? (say('crowd_emptied') || say('emptied')) : say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'All players: ' + money(b.crowd) + ' of ' + money(goal)) + (mine > 0 ? '  (+' + money(mine) + ' ' + say('you', null, 'You').toLowerCase() + ')' : '');
+      $('crowdline').textContent = full && (say('crowd_done')) ? say('crowd_done') : say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'All players: ' + money(b.crowd) + ' of ' + money(goal)) + (mine > 0 ? '\n' + say('crowd_add', { loot: money(mine) }, '+' + money(mine) + ' from you') : '');
       $('crowdfill').style.width = Math.max(2, Math.min(100, b.crowd / goal * 100)) + '%'; $('crowd').hidden = false;
     }
   }
@@ -365,7 +365,7 @@
       N.start().then(function (r) {
         if ($('pair').hidden) return;
         P.on = true; loop();
-        pairShow(say('pair_code', null, 'Your game number'), r.room, say('pair_show', null, 'Tell your rival this number.') + ' ' + say('pair_wait', null, 'Waiting…'), false);
+        pairShow(say('pair_code', null, 'Your game number'), r.room, say('pair_show', null, 'Tell your rival this number.') + ' ' + say('pair_how', null, 'They tap Join a game and type it.'), false);
       }, pairFail);
     } catch (e) { pairFail(e); }
   }
@@ -454,7 +454,7 @@
 
   // ---------- draw
   function hud() {
-    var r = S.rival, scale = Math.max(1500, S.stash, r.stash) * 1.15, secs = num('round.secs', 60), left = Math.max(0, Math.ceil(secs - S.t));
+    var r = S.rival, scale = Math.max(num('hit.max', 1500), S.stash, r.stash) * 1.15, secs = num('round.secs', 60), left = Math.max(0, Math.ceil(secs - S.t));
     $('num').textContent = money(S.stash); $('rnum').textContent = money(r.stash);
     $('qbar').style.width = S.stash / scale * 100 + '%'; $('rbar').style.width = r.stash / scale * 100 + '%';
     $('xbar').style.width = S.exposure + '%';
