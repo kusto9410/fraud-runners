@@ -28,6 +28,8 @@ window.DATA = window.DATA || {};
       hit:     { level: 0.9, duck: 0.6 },
       escaped: { level: 1.0,  duck: 0.7 },
       emptied: { level: 1.25, duck: 1.8 },
+      hopB: { level: 0.65 }, drainB: { level: 0.5 }, hitB: { level: 0.9, duck: 0.6 }, tackleB: { level: 1.0, duck: 0.4 },
+      winB: { level: 1.25, duck: 1.8 }, loseB: { level: 1.25, duck: 1.8 },
       draw:    { level: 1.15, duck: 1.4 },
       win:     { level: 1.25, duck: 1.8 },
       lose:    { level: 1.5, duck: 1.8 }

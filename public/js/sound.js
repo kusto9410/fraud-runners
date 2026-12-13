@@ -177,6 +177,49 @@ window.GAME = window.GAME || {};
       tone(c, { type: 'triangle', f0: 587, dur: 0.2, vol: 0.2 });
       tone(c, { type: 'triangle', f0: 587, dur: 0.2, vol: 0.2, at: 0.22 });
       tone(c, { type: 'triangle', f0: 440, dur: 0.4, vol: 0.14, at: 0.22 });
+    } },
+    // ---- Alternates for Robert to review in the gallery. Not played by the game yet. ----
+    hopB: { label: 'ALT hop: cartoon zip-dash', gap: 0.06, make: function (c) {
+      noise(c, { f0: 700, f1: 5000, q: 2.5, dur: 0.11, vol: 0.14 });
+      tone(c, { type: 'triangle', f0: 240, f1: 960, dur: 0.1, vol: 0.14, attack: 0.004 });
+    } },
+    drainB: { label: 'ALT drain: cash-register bell ticks', gap: 0.075, make: function (c) {
+      var f = [1568, 1760, 1976, 2349][coinStep % 4]; coinStep++;
+      tone(c, { f0: f, dur: 0.09, vol: 0.12, attack: 0.002 });
+      tone(c, { f0: f * 2.4, dur: 0.05, vol: 0.05, attack: 0.002 });
+      noise(c, { filter: 'bandpass', f0: 6500, q: 3, dur: 0.03, vol: 0.06 });
+    } },
+    hitB: { label: 'ALT hit: boxing punch + alarm bell', gap: 0.2, make: function (c) {
+      noise(c, { filter: 'lowpass', f0: 1800, f1: 200, dur: 0.1, vol: 0.4 });
+      tone(c, { f0: 150, f1: 40, dur: 0.2, vol: 0.4, attack: 0.003 });
+      [0.08, 0.16, 0.24].forEach(function (at) { // bell: ding-ding-ding
+        tone(c, { f0: 1245, dur: 0.12, vol: 0.14, at: at, attack: 0.002 });
+        tone(c, { f0: 1245 * 2.7, dur: 0.07, vol: 0.05, at: at, attack: 0.002 });
+      });
+    } },
+    tackleB: { label: 'ALT tackle: punch + coins scooped up', gap: 0.1, make: function (c) {
+      noise(c, { filter: 'lowpass', f0: 1500, f1: 250, dur: 0.08, vol: 0.32 });
+      tone(c, { f0: 170, f1: 60, dur: 0.12, vol: 0.3, attack: 0.003 });
+      [1319, 1568, 1976, 2637].forEach(function (f, i) {
+        tone(c, { type: 'triangle', f0: f, dur: i === 3 ? 0.22 : 0.07, vol: 0.16, at: 0.1 + i * 0.05, attack: 0.003 });
+      });
+    } },
+    winB: { label: 'ALT win: funk horn stabs (in key with the music)', gap: 1, make: function (c) {
+      // G minor stabs: short, short, long, with the top note bending up
+      [[0, 0.09, [392, 466, 587]], [0.18, 0.09, [392, 466, 587]], [0.36, 0.6, [466, 587, 784]]].forEach(function (n) {
+        n[2].forEach(function (f, i) {
+          tone(c, { type: 'sawtooth', f0: f * (n[1] > 0.3 ? 0.94 : 1), f1: f, dur: n[1], vol: 0.1, at: n[0], attack: 0.012 });
+          tone(c, { type: 'triangle', f0: f, dur: n[1], vol: 0.1, at: n[0], attack: 0.01 });
+        });
+        noise(c, { filter: 'lowpass', f0: 1200, f1: 200, dur: 0.07, vol: 0.2, at: n[0] });
+        tone(c, { f0: 98, f1: 60, dur: 0.12, vol: 0.25, at: n[0], attack: 0.003 });
+      });
+    } },
+    loseB: { label: 'ALT lose: tape slowing to a stop + thud', gap: 1, make: function (c) {
+      tone(c, { type: 'sawtooth', f0: 392, f1: 70, dur: 0.75, vol: 0.12, attack: 0.02 });
+      tone(c, { type: 'triangle', f0: 587, f1: 105, dur: 0.75, vol: 0.18, attack: 0.02 });
+      noise(c, { filter: 'lowpass', f0: 500, f1: 100, dur: 0.18, vol: 0.3, at: 0.72 });
+      tone(c, { f0: 90, f1: 40, dur: 0.25, vol: 0.34, at: 0.72, attack: 0.003 });
     } }
   };
 
