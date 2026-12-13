@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e14' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e15' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -33,12 +33,21 @@
 
   // ---------- page
   var $ = function (id) { return document.getElementById(id); };
-  var cv = $('c'), ctx = cv.getContext('2d'), W = 390, H = 700, TOP = 108, BOT = 56;
+  var cv = $('c'), ctx = cv.getContext('2d'), W = 390, H = 700, TOP = 108, BOT = 56, OX = 0, OY = 0;
   function resize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
+    // draw at exactly the size the canvas has on the page, so a tap and a picture always agree (iPhone toolbars)
+    var r = cv.getBoundingClientRect(), w0 = W, h0 = H;
+    W = Math.round(r.width) || window.innerWidth; H = Math.round(r.height) || window.innerHeight; OX = r.left; OY = r.top;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     S.spots.forEach(function (o) { var p = px(o.def); o.x = p.x; o.y = p.y; });
+    if (w0 !== W || h0 !== H) {   // keep everything that moves on its place on the board
+      var fx = W / w0, fy = (H - TOP - BOT) / (h0 - TOP - BOT);
+      [S.actor, S.rival].concat(S.hazards, S.carriers, S.bait).forEach(function (m) {
+        m.x *= fx; m.y = TOP + (m.y - TOP) * fy;
+        if (m.tx != null) { m.tx *= fx; m.ty = TOP + (m.ty - TOP) * fy; }
+      });
+    }
   }
   function px(p) { return { x: p.x * W, y: TOP + p.y * (H - TOP - BOT) }; }
 
@@ -203,7 +212,7 @@
     move(r); r.think -= DT;
     if (r.think <= 0 && !r.air && S.sources.length) {
       var s = S.sources[Math.floor(Math.random() * S.sources.length)];
-      hop(r, s.x + 30, s.y + 56); r.think = 2.5 + Math.random() * 4;
+      hop(r, s.x + 30, s.y + 48); r.think = 2.5 + Math.random() * 4;
     }
     r.on = r.air ? null : spotAt(r);
     if (r.on && r.on.kind === 'source') r.stash += g * (1 + num('ghost.wobble', 0.35) * Math.sin(S.t * 0.9)) * 1.15 * DT;
@@ -223,7 +232,7 @@
     if (demo) {
       S.demo -= DT;
       var v = S.sources[S.demo > 2 ? 0 : 1] || S.sources[0];
-      if (S.demo < 3.6 && !a.air && v && !near(a, v)) hop(a, v.x - 30, v.y + 56);
+      if (S.demo < 3.6 && !a.air && v && !near(a, v)) hop(a, v.x - 30, v.y + 48);
       if (S.demo <= 0) { start(true); return; }
     }
     move(a);
@@ -429,7 +438,7 @@
     if (rv.ht > 0 && rv.ht !== P.ht && rv.hx != null) {
       P.ht = rv.ht; var p = px({ x: rv.hx, y: rv.hy }), sp = null;
       S.spots.forEach(function (o) { if (Math.hypot(o.x - p.x, o.y - p.y) < 78) sp = o; });
-      if (sp) hop(r, sp.x + 30, sp.y + 56); else hop(r, p.x, p.y);
+      if (sp) hop(r, sp.x + 30, sp.y + 48); else hop(r, p.x, p.y);
     }
     while (rv.bags > P.rb) { P.rb++; gift(Math.max(50, Math.min(Math.max(rv.loot * num('hit.share', 0.3), num('hit.min', 150)), num('hit.max', 1500)))); }
     while (rv.tips > P.rt) { P.rt++; toast(say('tip_incoming', null, 'Rival sent a checkbox!')); launch('captcha'); }
@@ -552,12 +561,18 @@
     if (!$('pair').hidden) return;
     if (S.phase === 'intro') { leave(); play('ghost'); return; }           // a tap skips the demo into practice
     if (S.phase !== 'play') return;
-    var x = e.clientX, y = e.clientY, best = null, bd = 66, i;
+    var rc = cv.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top, best = null, bd = 66, i;
+    if (Math.abs(rc.width - W) > 1 || Math.abs(rc.height - H) > 1) resize();
     for (i = 0; i < S.carriers.length; i++) { var d = Math.hypot(S.carriers[i].x - x, S.carriers[i].y - y); if (d < bd) { bd = d; best = S.carriers[i]; } }
     if (best) { grab(best); return; }
-    bd = 74;
-    S.spots.forEach(function (o) { if (o.kind === 'bait' && !S.bait.length) return; var d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } });
-    if (best) { x = best.x - 30; y = best.y + 56; }
+    // a tap always goes to a card: the one under the finger, else the nearest
+    bd = 1e9;
+    S.spots.forEach(function (o) {
+      if (o.kind === 'bait' && !S.bait.length) return;
+      var dx = Math.max(0, Math.abs(o.x - x) - 77), dy = Math.max(0, y < o.y ? o.y - y - 62 : y - o.y - 90), d = Math.hypot(dx, dy);
+      if (d < bd) { bd = d; best = o; }
+    });
+    if (best) { x = best.x - 30; y = best.y + 48; }
     hop(S.actor, x, y); sfx('hop'); S.hopAt = Math.round(S.t * 1000);
   }
   window.addEventListener('pointerdown', tap, { passive: false });
@@ -572,7 +587,9 @@
   function muteShow() { var A = GAME.AUDIO; $('mute').hidden = !A || !A.mute; $('mute').textContent = A && A.muted ? '🔇' : '🔊'; }
   $('mute').addEventListener('click', function () { var A = GAME.AUDIO; try { if (A && A.mute) A.mute(!A.muted); } catch (e) {} muteShow(); });
   muteShow();
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize); window.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+  setTimeout(resize, 300); setTimeout(resize, 1500);
   window.addEventListener('pagehide', function () { if (S.phase === 'play' && GAME.report) try { GAME.report(record('quit')); } catch (e) {} });
 
   // ---------- harness
