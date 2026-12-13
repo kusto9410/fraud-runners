@@ -45,11 +45,11 @@ window.DATA.levels = {
     lateBoost: 0.25,     // gaps are this much shorter in the last 20 seconds
     captcha: {
       walkSpeed: 0.55,   // board-widths a second, walking to the player's account
-      warn: 0.7,         // seconds it flashes on arrival before it can hurt
+      warn: 1.0,         // seconds it flashes on arrival before it can hurt
       lock: 4            // seconds the account stays locked afterwards
     },
     otp: {
-      warn: 0.6,         // seconds it shakes before the dash
+      warn: 0.9,         // seconds it shakes before the dash
       dashSpeed: 3.2,    // board-widths a second, straight through where the crook stood
       reach: 0.09        // hit if it passes within this fraction of board width
     }
