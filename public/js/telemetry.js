@@ -56,7 +56,8 @@
   function report(record) {
     try {
       var G = window.GAME || {};
-      var r = clean(record || {}, 0);
+      if (!record || typeof record !== 'object') return null;
+      var r = clean(record, 0);
       r.build = LABEL.test(String(G.BUILD || '')) ? String(G.BUILD) : (r.build || 'dev');
       r.run = RUN;
       if (!/^bot(:|$)/.test(String(r.source || ''))) r.source = SOURCE;
