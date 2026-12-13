@@ -79,3 +79,9 @@ button{background:#FFC233;color:#0B1226}
 #hud .row:first-child{align-items:flex-end}
 #tip{padding:0 54px 0 10px;font-size:15px}
 #tip span{max-width:100%}
+/* crew bar: your loot then your partner's, one total */
+.bar:not(.rv):not(.thin){display:flex}
+#qbar{border-radius:11px 0 0 11px;flex:none}
+#pbar{background:var(--rival);border-radius:0 11px 11px 0;flex:none}
+.bar.rv i{background:#B9A7FF}
+#rivname{color:#B9A7FF}
