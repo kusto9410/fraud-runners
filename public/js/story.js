@@ -73,6 +73,8 @@ DATA.story = {
     hit_otp: ['Code sent. Probably.', 'Code expired.', 'We\'ll wait.'],
     hit_suspicion: ['Frozen for your protection.', 'Unusual activity noticed.'],
     bag_out: 'Tap the bag!',
+    bag_tap: 'Tap it!',
+    bag_steal: 'Grab it!',
     bag_saved: ['Bag recovered.', 'You got it back.'],
     bag_lost: ['Bag lost to rival.', 'Bag went to rival.'],
     bag_gift: ['Incoming transfer.', 'Rival\'s loss credited.'],
