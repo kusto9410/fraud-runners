@@ -1,7 +1,7 @@
 // Rules table for Fraud Runners. Owner: game lead. Every tunable number lives here.
 window.DATA = window.DATA || {};
 window.DATA.levels = {
-  rev: 'r5',             // bump on every rules change; the engine appends it to GAME.BUILD
+  rev: 'r6',             // bump on every rules change; the engine appends it to GAME.BUILD
   round: {
     secs: 60,          // length of one round
     hardCap: 75,       // the round is force-ended here whatever happens
@@ -58,7 +58,7 @@ window.DATA.levels = {
 
   hit: {
     share: 0.25,         // share of loot a hit puts in the money bag
-    min: 150,            // a bag holds at least this (or all the loot if less)
+    min: 1,              // a bag holds at least this; kept tiny so a hit never takes everything
     max: 1500,           // and never more than this: a hit cannot wipe a player out
     safe: 1.3            // seconds of safety after a hit
   },
