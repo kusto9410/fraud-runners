@@ -19,7 +19,7 @@ window.DATA = window.DATA || {};
       hop:     { level: 0.65 },
       tick:    { level: 0.8 },
       tip:     { level: 0.85 },
-      start:   { level: 0.9,  duck: 0.5 },
+      start:   { level: 0.7,  duck: 0.5 },
       warn:    { level: 0.9 },
       warnCaptcha: { level: 0.9 },
       warnOtp: { level: 0.9 },
