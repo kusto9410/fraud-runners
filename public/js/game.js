@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e9' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e12' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -98,7 +98,7 @@
     $('xlabel').textContent = say('suspicion', null, 'Suspicion');
     $('goal').textContent = say('goal', { secs: num('round.secs', 60) }, 'Steal more than your rival.');
     toast('');
-    if (!demo) { sfx('start'); if (!coached.coach_hop) coach('coach_hop', 'Tap an account to drain it.'); }
+    if (!demo) { sfx('start'); toast(say('coach_hop', null, 'Tap an account to drain it.'), 3.2); }
   }
   function menu() {
     S.mode = 'ghost'; S.swap = false; start(true);
@@ -127,13 +127,13 @@
       S.sources.forEach(function (s) { var d = Math.hypot(s.x - a.tx, s.y - a.ty); if (d < bd) { bd = d; tg = s; } });
       if (!tg) return;
       h.target = tg; h.x = tg.x < W / 2 ? W - 34 : 34; h.y = tg.y - 20;
-      coach('coach_captcha'); sfx('warnCaptcha');
+      toast(say('coach_captcha'), 1.6); sfx('warnCaptcha');
     } else {
       h.ax = a.air ? a.tx : a.x; h.ay = a.air ? a.ty : a.y;
       var side = Math.random() < 0.5 ? -1 : 1;
-      h.x = side < 0 ? 18 : W - 18; h.y = Math.max(TOP + 20, Math.min(H - 60, h.ay + (Math.random() - 0.5) * 320));
+      h.x = side < 0 ? 34 : W - 34; h.y = Math.max(TOP + 34, Math.min(H - 90, h.ay + (Math.random() - 0.5) * 320));
       var d = Math.hypot(h.ax - h.x, h.ay - h.y) || 1; h.dx = (h.ax - h.x) / d; h.dy = (h.ay - h.y) / d; h.state = 'warn';
-      coach('coach_otp'); sfx('warnOtp');
+      toast(say('coach_otp'), 1.6); sfx('warnOtp');
     }
     S.tries[kind].launched++; S.hazards.push(h);
   }
@@ -326,7 +326,7 @@
     var out = [];
     if (b.me && b.me.name) S.serverName = b.me.name;
     if (b.place && b.of > 1) out.push(say('rank', { rank: b.place, of: b.of }, 'You are #' + b.place + ' of ' + b.of) + (b.me && b.me.name ? '\n' + b.me.name : ''));
-    if (b.top && b.top.length) out.push(b.top.slice(0, 5).map(function (r, i) { return (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.loot != null ? r.loot : r.score); }).join('\n'));
+    if (b.top && b.top.length) out.push(b.top.slice(0, 5).map(function (r, i) { return (b.me && b.me.name && r.name === b.me.name ? '▶ ' : '') + (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.loot != null ? r.loot : r.score); }).join('\n'));
     var goal = num('crowdGoal', 0);
     $('endnet').textContent = out.join('\n');
     if (goal && typeof b.crowd === 'number') {
@@ -384,7 +384,11 @@
     if (seed == null && N.room) seed = N.room.seed;
     P.startAt = startAt; P.cd = true; S.swap = pid === 2; tint();
     S.myName = nameFor(seed, pid); S.rivalName = nameFor(seed, 3 - pid);
-    pairShow((S.myName || say('you', null, 'You')) + ' vs ' + (S.rivalName || say('rival', null, 'Rival')), '3', say('pair_found', null, 'Rival is in. Get ready.'), false);
+    pairShow('', '3', say('pair_found', null, 'Rival is in. Get ready.'), false);
+    var pt = $('pairtitle'), me = document.createElement('span'), them = document.createElement('span');
+    me.textContent = say('you', null, 'You') + (S.myName ? ' · ' + S.myName : ''); me.style.color = 'var(--you)';
+    them.textContent = S.rivalName || say('rival', null, 'Rival'); them.style.color = 'var(--rival)';
+    pt.appendChild(me); pt.appendChild(document.createTextNode(' vs ')); pt.appendChild(them);
     sfx('start');
   }
   function pairTick() {
@@ -527,7 +531,7 @@
       text(money(c.holds), c.x, c.y + 54, '800 14px system-ui', C.gold);
     }
     ctx.restore();
-    if (sh) { ctx.fillStyle = C.warn; ctx.globalAlpha = sh * 0.9; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    if (sh) { ctx.fillStyle = S.swap ? C.rival : C.you; ctx.globalAlpha = sh * 0.8; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     hud();
   }
 

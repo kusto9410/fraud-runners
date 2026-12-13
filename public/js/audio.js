@@ -36,8 +36,8 @@ window.DATA = window.DATA || {};
 
   // Tracks: file is relative to the page. No file, no download, no sound.
   var TRACKS = {
-    // The file holds 0.3 s before the loop and 0.3 s after it; the loop itself is 8 bars.
-    heist: { label: 'Fort Nocks heist caper (pizzicato loop)', file: 'sound/heist.mp3', loopStart: 0.3, loopLen: 16.001 }
+    // The file holds 0.3 s before the loop and 0.3 s after it; the loop itself is 16 bars.
+    chase: { label: 'Fort Nocks chase (funk drums and bass loop)', file: 'sound/chase.mp3', loopStart: 0.3, loopLen: 28.236 }
   };
 
   var ctx = null, master = null, sfx = null, music = null, inputs = {};
