@@ -21,12 +21,15 @@ window.DATA = window.DATA || {};
       tip:     { level: 0.85 },
       start:   { level: 0.9,  duck: 0.5 },
       warn:    { level: 0.9 },
+      warnCaptcha: { level: 0.9 },
+      warnOtp: { level: 0.9 },
+      lockdown: { level: 1.0, duck: 0.8 },
       tackle:  { level: 1.0,  duck: 0.4 },
-      hit:     { level: 1.05, duck: 0.6 },
+      hit:     { level: 0.9, duck: 0.6 },
       escaped: { level: 1.0,  duck: 0.7 },
       draw:    { level: 1.15, duck: 1.4 },
       win:     { level: 1.25, duck: 1.8 },
-      lose:    { level: 1.25, duck: 1.8 }
+      lose:    { level: 1.5, duck: 1.8 }
     }
   };
 

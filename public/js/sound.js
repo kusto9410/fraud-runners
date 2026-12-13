@@ -63,70 +63,81 @@ window.GAME = window.GAME || {};
 
   // The table: one row per sound id. gap = shortest time between two plays (s).
   var table = {
-    hop: { label: 'Crook hops to an account (quick whoosh-boing)', gap: 0.06, make: function (c) {
-      tone(c, { f0: 300, f1: 620, dur: 0.1, vol: 0.16 });
-      noise(c, { f0: 900, f1: 2600, q: 1.2, dur: 0.08, vol: 0.05 });
+    hop: { label: 'Crook hops to an account (soft app tap)', gap: 0.06, make: function (c) {
+      noise(c, { filter: 'highpass', f0: 2600, dur: 0.02, vol: 0.07 });
+      tone(c, { f0: 520, f1: 780, dur: 0.07, vol: 0.14, attack: 0.004 });
     } },
-    drain: { label: 'Draining an account (coin tick, climbs as you go)', gap: 0.07, make: function (c) {
-      // A little climbing coin scale so a long drain sounds like a counter running up.
+    drain: { label: 'Draining an account (coin-counter purr, climbs)', gap: 0.07, make: function (c) {
+      // A climbing counter scale, so a long drain sounds like a balance running up.
       var steps = [1, 1.122, 1.26, 1.335, 1.498, 1.682];
-      var f = 1320 * steps[coinStep % steps.length];
+      var f = 1175 * steps[coinStep % steps.length];
       coinStep++;
-      tone(c, { type: 'triangle', f0: f, dur: 0.07, vol: 0.12, attack: 0.003 });
-      tone(c, { f0: f * 2.01, dur: 0.05, vol: 0.04, attack: 0.003 });
+      noise(c, { filter: 'highpass', f0: 5000, dur: 0.015, vol: 0.04 });
+      tone(c, { f0: f, dur: 0.06, vol: 0.11, attack: 0.003 });
     } },
-    warn: { label: 'Security check incoming (two-tone alert)', gap: 0.35, make: function (c) {
-      tone(c, { type: 'square', f0: 740, dur: 0.09, vol: 0.07 });
-      tone(c, { type: 'square', f0: 554, dur: 0.12, vol: 0.07, at: 0.11 });
-      tone(c, { f0: 740, dur: 0.09, vol: 0.1 });
-      tone(c, { f0: 554, dur: 0.12, vol: 0.1, at: 0.11 });
+    warn: { label: 'Suspicion running high (polite two-note notice)', gap: 0.35, make: function (c) {
+      tone(c, { f0: 784, dur: 0.1, vol: 0.14 });
+      tone(c, { f0: 622, dur: 0.16, vol: 0.14, at: 0.11 });
     } },
-    hit: { label: 'Caught! Bag walks off (buzzer thump)', gap: 0.2, make: function (c) {
-      tone(c, { f0: 180, f1: 60, dur: 0.22, vol: 0.32 });
-      tone(c, { type: 'sawtooth', f0: 156, f1: 110, dur: 0.26, vol: 0.09, attack: 0.01 });
-      noise(c, { filter: 'lowpass', f0: 1800, f1: 400, dur: 0.16, vol: 0.12 });
+    warnCaptcha: { label: 'Captcha arriving (checkbox ticks)', gap: 0.3, make: function (c) {
+      noise(c, { filter: 'highpass', f0: 3500, dur: 0.02, vol: 0.14 });
+      tone(c, { type: 'triangle', f0: 1400, dur: 0.04, vol: 0.1, attack: 0.002 });
+      noise(c, { filter: 'highpass', f0: 3500, dur: 0.02, vol: 0.14, at: 0.1 });
+      tone(c, { type: 'triangle', f0: 1760, dur: 0.07, vol: 0.12, at: 0.1, attack: 0.002 });
     } },
-    tackle: { label: 'Bag tackled back (thud + cash-register ching)', gap: 0.1, make: function (c) {
-      noise(c, { filter: 'lowpass', f0: 700, f1: 200, dur: 0.07, vol: 0.2 });
-      tone(c, { type: 'triangle', f0: 1568, dur: 0.1, vol: 0.16, at: 0.06, attack: 0.003 });
-      tone(c, { type: 'triangle', f0: 2093, dur: 0.24, vol: 0.18, at: 0.13, attack: 0.003 });
-      tone(c, { f0: 4186, dur: 0.18, vol: 0.04, at: 0.13, attack: 0.003 });
-    } },
-    escaped: { label: 'Bag escaped to the rival (sliding away, sad blip)', gap: 0.3, make: function (c) {
-      tone(c, { type: 'triangle', f0: 620, f1: 190, dur: 0.32, vol: 0.2 });
-      noise(c, { f0: 2400, f1: 600, q: 1.5, dur: 0.3, vol: 0.05 });
-      tone(c, { type: 'triangle', f0: 175, f1: 150, dur: 0.16, vol: 0.18, at: 0.3 });
-    } },
-    tick: { label: 'Last seconds countdown (clock tick)', gap: 0.2, make: function (c) {
-      tone(c, { type: 'square', f0: 990, dur: 0.045, vol: 0.08, attack: 0.002 });
-      tone(c, { f0: 990, dur: 0.09, vol: 0.14, attack: 0.002 });
-    } },
-    start: { label: 'Round starts (ready-go beeps)', gap: 0.5, make: function (c) {
-      tone(c, { type: 'triangle', f0: 523, dur: 0.1, vol: 0.18 });
-      tone(c, { type: 'triangle', f0: 523, dur: 0.1, vol: 0.18, at: 0.14 });
-      tone(c, { type: 'triangle', f0: 1047, dur: 0.28, vol: 0.2, at: 0.28 });
-    } },
-    tip: { label: 'Tip-off taken (sneaky sparkle)', gap: 0.15, make: function (c) {
-      [988, 1319, 1760].forEach(function (f, i) {
-        tone(c, { f0: f, dur: 0.12, vol: 0.13, at: i * 0.05, attack: 0.004 });
+    warnOtp: { label: 'One-time code arriving (keypad beeps)', gap: 0.3, make: function (c) {
+      [[697, 1209], [770, 1336], [852, 1477]].forEach(function (pair, i) {
+        tone(c, { f0: pair[0], dur: 0.06, vol: 0.07, at: i * 0.085, attack: 0.004 });
+        tone(c, { f0: pair[1], dur: 0.06, vol: 0.07, at: i * 0.085, attack: 0.004 });
       });
     } },
-    win: { label: 'You win the round (jackpot fanfare)', gap: 1, make: function (c) {
+    hit: { label: 'Caught, bag walks off (card-declined bonk)', gap: 0.2, make: function (c) {
+      tone(c, { type: 'triangle', f0: 233, f1: 220, dur: 0.12, vol: 0.24, attack: 0.005 });
+      tone(c, { type: 'triangle', f0: 175, f1: 160, dur: 0.22, vol: 0.26, at: 0.13, attack: 0.005 });
+      tone(c, { f0: 90, f1: 60, dur: 0.14, vol: 0.2 });
+    } },
+    tackle: { label: 'Bag tackled back (thud + deposit ching)', gap: 0.1, make: function (c) {
+      noise(c, { filter: 'lowpass', f0: 700, f1: 200, dur: 0.07, vol: 0.2 });
+      tone(c, { f0: 1568, dur: 0.1, vol: 0.15, at: 0.06, attack: 0.003 });
+      tone(c, { f0: 2093, dur: 0.26, vol: 0.17, at: 0.13, attack: 0.003 });
+    } },
+    escaped: { label: 'Bag escaped to the rival (transfer sliding away)', gap: 0.3, make: function (c) {
+      tone(c, { type: 'triangle', f0: 620, f1: 190, dur: 0.32, vol: 0.18 });
+      noise(c, { f0: 2400, f1: 600, q: 1.5, dur: 0.3, vol: 0.04 });
+      tone(c, { type: 'triangle', f0: 175, f1: 150, dur: 0.16, vol: 0.16, at: 0.3 });
+    } },
+    lockdown: { label: 'Accounts frozen (dull thunk)', gap: 0.5, make: function (c) {
+      tone(c, { f0: 130, f1: 48, dur: 0.3, vol: 0.34 });
+      noise(c, { filter: 'lowpass', f0: 500, f1: 120, dur: 0.2, vol: 0.2 });
+      tone(c, { type: 'triangle', f0: 311, f1: 294, dur: 0.3, vol: 0.08, at: 0.03 });
+    } },
+    tick: { label: 'Last seconds countdown (clock tick)', gap: 0.2, make: function (c) {
+      noise(c, { filter: 'highpass', f0: 3000, dur: 0.015, vol: 0.08 });
+      tone(c, { f0: 990, dur: 0.08, vol: 0.14, attack: 0.002 });
+    } },
+    start: { label: 'Round starts (app sign-in chime)', gap: 0.5, make: function (c) {
+      tone(c, { f0: 659, dur: 0.14, vol: 0.16 });
+      tone(c, { f0: 988, dur: 0.3, vol: 0.18, at: 0.13 });
+    } },
+    tip: { label: 'Tip-off taken (notification sparkle)', gap: 0.15, make: function (c) {
+      [988, 1319, 1760].forEach(function (f, i) {
+        tone(c, { f0: f, dur: 0.12, vol: 0.12, at: i * 0.05, attack: 0.004 });
+      });
+    } },
+    win: { label: 'You win the round (payment-approved fanfare)', gap: 1, make: function (c) {
       [523, 659, 784, 1047].forEach(function (f, i) {
         tone(c, { type: 'triangle', f0: f, dur: i === 3 ? 0.5 : 0.15, vol: 0.2, at: i * 0.1 });
       });
-      tone(c, { type: 'triangle', f0: 784, dur: 0.5, vol: 0.1, at: 0.3 });
-      // coins raining
-      [2093, 2637, 3136, 2637, 3520].forEach(function (f, i) {
+      tone(c, { f0: 784, dur: 0.5, vol: 0.1, at: 0.3 });
+      [2093, 2637, 3136, 2637, 3520].forEach(function (f, i) { // coins landing
         tone(c, { f0: f, dur: 0.07, vol: 0.05, at: 0.38 + i * 0.07, attack: 0.003 });
       });
     } },
-    lose: { label: 'Rival wins the round (falling sad trombone)', gap: 1, make: function (c) {
+    lose: { label: 'Rival wins the round (polite falling notes)', gap: 1, make: function (c) {
       [392, 370, 349].forEach(function (f, i) {
         tone(c, { type: 'triangle', f0: f, f1: f * 0.97, dur: 0.2, vol: 0.2, at: i * 0.19 });
       });
       tone(c, { type: 'triangle', f0: 330, f1: 247, dur: 0.6, vol: 0.2, at: 0.57, attack: 0.02 });
-      tone(c, { type: 'sawtooth', f0: 165, f1: 123, dur: 0.6, vol: 0.04, at: 0.57, attack: 0.02 });
     } },
     draw: { label: 'Dead heat, a draw (two level notes)', gap: 1, make: function (c) {
       tone(c, { type: 'triangle', f0: 587, dur: 0.2, vol: 0.2 });
