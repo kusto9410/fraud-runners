@@ -50,4 +50,22 @@ async function phone(b, base, query) {
 const state = page => page.evaluate(() => { try { return window.GAME && typeof GAME.state === 'function' ? JSON.parse(JSON.stringify(GAME.state())) : null; } catch (e) { return { threw: e.message }; } });
 const build = page => page.evaluate(() => (window.GAME && GAME.BUILD != null ? String(GAME.BUILD) : null));
 
-module.exports = { site, browser, phone, state, build };
+// The three first-screen choices, found by their words (story owns the exact labels).
+const BUTTONS = { start: /start/i, join: /join/i, practise: /practi[sc]e|ghost/i };
+async function buttons(page) {
+  const r = {};
+  for (const k in BUTTONS) r[k] = await page.getByText(BUTTONS[k]).filter({ visible: true }).count().catch(() => 0) > 0;
+  return r;
+}
+// Start a ghost round: tap "Practise against a ghost"; returns state() once phase is 'play' (or the last state seen).
+async function practise(page) {
+  let st = await state(page);
+  for (let i = 0; i < 3 && !(st && st.phase === 'play'); i++) {
+    const b = page.getByText(BUTTONS.practise).filter({ visible: true }).first();
+    if (await b.count().catch(() => 0)) await b.tap({ timeout: 2000 }).catch(() => {}); else await page.touchscreen.tap(195, 420).catch(() => {});
+    await page.waitForTimeout(600); st = await state(page);
+  }
+  return st;
+}
+
+module.exports = { buttons, practise, site, browser, phone, state, build };

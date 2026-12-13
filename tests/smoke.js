@@ -4,8 +4,9 @@
 // Loads the game at phone size and checks the harness contract. Prints one JSON line starting with the build.
 // Exit 1 if any check fails. Run: NODE_PATH=/home/kusto/.local/lib/node_modules node tests/smoke.js <target>
 const fs = require('fs'), path = require('path');
-const { site, browser, phone, state, build } = require('./lib');
-const KEYS = ['phase', 'level', 'stash', 'quota', 'exposure', 'actor', 'sources', 'shelters', 'hazards', 'carriers', 'bait'];
+const { site, browser, phone, state, build, buttons, practise } = require('./lib');
+const KEYS = ['phase', 'level', 'stash', 'exposure', 'actor', 'sources', 'shelters', 'hazards', 'carriers', 'bait', 'rival'];
+const SOURCES = ['chequing', 'savings', 'vault'], RIVAL = ['stash', 'x', 'y', 'connected', 'ghost'];
 const LISTS = ['sources', 'shelters', 'hazards', 'carriers', 'bait'];
 
 (async () => {
@@ -46,6 +47,8 @@ const LISTS = ['sources', 'shelters', 'hazards', 'carriers', 'bait'];
     if (miss.length) fails.push(tag + ': state() lacks ' + miss.join(','));
     for (const k of LISTS) if (k in st && !Array.isArray(st[k])) fails.push(tag + `: state().${k} is not a list`);
     if (st.actor && (typeof st.actor.x !== 'number' || typeof st.actor.y !== 'number')) fails.push(tag + ': actor has no numeric x,y');
+    if (st.rival) { const m = RIVAL.filter(k => !(k in st.rival)); if (m.length) fails.push(tag + ': rival lacks ' + m.join(',')); }
+    if (tag === 'in play' && Array.isArray(st.sources)) { const ids = st.sources.map(x => x.id), m = SOURCES.filter(k => !ids.includes(k)); if (m.length) fails.push('in play: sources lack ' + m.join(',') + ' (have ' + ids.join(',') + ')'); }
     if ('exposure' in st && (typeof st.exposure !== 'number' || st.exposure < 0 || st.exposure > 100)) fails.push(tag + ': exposure not 0..100: ' + st.exposure);
   };
   const st0 = await state(page);
@@ -56,12 +59,11 @@ const LISTS = ['sources', 'shelters', 'hazards', 'carriers', 'bait'];
   const out = path.join(process.cwd(), 'shots'); fs.mkdirSync(out, { recursive: true });
   const tag = String(bld || 'nobuild').replace(/[^\w.-]/g, '_');
   await page.screenshot({ path: path.join(out, `smoke-${tag}-1-first.png`) }).catch(() => {});
-  let st1 = st0;
-  for (let i = 0; i < 2 && !(st1 && st1.phase === 'play'); i++) { await page.touchscreen.tap(195, 420).catch(() => {}); await page.waitForTimeout(700); st1 = await state(page); }
-  const moved = JSON.stringify(st1) !== JSON.stringify(st0);
-  if (!moved) fails.push('tap changed nothing in state()');
-  else if (st1 && st1.phase !== 'play') fails.push('after two taps phase is ' + st1.phase + ', not play');
-  shape(st1, 'after tap');
+  const btn = await buttons(page);
+  for (const k in btn) if (!btn[k]) fails.push(`first screen: no visible "${k}" button`);
+  const st1 = await practise(page);
+  if (!st1 || st1.phase !== 'play') fails.push('tapping Practise did not reach phase play (phase ' + (st1 && st1.phase) + ')');
+  shape(st1, 'in play');
   await page.screenshot({ path: path.join(out, `smoke-${tag}-2-after-tap.png`) }).catch(() => {});
   await g.close();
 
@@ -71,7 +73,7 @@ const LISTS = ['sources', 'shelters', 'hazards', 'carriers', 'bait'];
     const p = await phone(b, s.base, '?goto=' + encodeURIComponent(id));
     await p.page.waitForTimeout(500);
     let st = await state(p.page);
-    if (st && st.phase !== 'play') { await p.page.touchscreen.tap(195, 420).catch(() => {}); await p.page.waitForTimeout(400); st = await state(p.page); }
+    if (st && st.phase !== 'play') st = await practise(p.page);
     gotos[id] = st && !st.threw ? String(st.level) : null;
     if (!st || String(st.level) !== id) fails.push(`?goto=${id} opened level ${st && st.level}`);
     for (const e of p.errors) errors.push(`goto ${id}: ` + e);
@@ -82,7 +84,7 @@ const LISTS = ['sources', 'shelters', 'hazards', 'carriers', 'bait'];
   const errs = [...new Set(errors)];
   if (errs.length) fails.push(errs.length + ' page error(s)');
   console.log(JSON.stringify({ build: bld, check: 'smoke', ok: !fails.length, target: s.where, assets: a.n == null ? null : a.n, kinds: a.kinds || {},
-    phase_first: st0 && st0.phase, phase_after_tap: st1 && st1.phase, goto: gotos, fails, errors: errs.slice(0, 6), ms: Date.now() - t0 }));
+    buttons: btn, phase_first: st0 && st0.phase, phase_after_tap: st1 && st1.phase, goto: gotos, fails, errors: errs.slice(0, 6), ms: Date.now() - t0 }));
   await b.close(); await s.stop();
   process.exit(fails.length ? 1 : 0);
 })().catch(e => { console.log(JSON.stringify({ build: null, check: 'smoke', ok: false, fails: ['script error: ' + e.message] })); process.exit(1); });
