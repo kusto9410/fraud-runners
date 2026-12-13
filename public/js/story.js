@@ -9,7 +9,7 @@ DATA.story = {
     // ---- title screen ---------------------------------------------------
     title: 'Fraud Runners',
     premise: 'Two crooks. One crew. One AI.',
-    reason: 'His Serene Highness also emailed an AI. Out-steal it.',
+    reason: 'His Serene Highness also emailed an AI.',
     goal: 'Out-steal the AI. Together.',
     btn_start: 'Start a crew',
     btn_join: 'Join a crew',
@@ -106,6 +106,11 @@ DATA.story = {
     // Without round, say() picks one at random.
     versus: 'Humans {humans} · The AI {ai}',
     versus_title: 'Humans vs the AI',
+    versus_humans: 'Humans lead by {lead}',
+    versus_ai: 'The AI leads by {lead}',
+    vs_ai: 'vs THE AI',
+    board_name: 'On the board you are {name}',
+    locked_hint: 'Try another account.',
     rank: 'Today\'s raids: you are #{rank} of {of}',
     crowd: 'This room has drained',
     crowd_add: 'This round added {loot}',
