@@ -1,61 +1,51 @@
-/* Engine: page loop, input, drawing, state, window.GAME. Reads everything from window.DATA. */
+/* Engine: page loop, input, drawing, state, window.GAME. Every number comes from DATA.levels,
+   every word from DATA.story, every picture from DATA.art. Missing pieces fall back quietly. */
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e2' });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e4' });
 
-  // ---------- rules: defaults, overridden by DATA.levels.rules and by a level's own fields
-  var DEF = {
-    roundSecs: 60, goal: 5000,             // round length; loot bar scale in $
-    hopSpeed: 2.6, rest: 0.16,             // board-widths a second; seconds after landing
-    expUp: 15, expDown: 9, shelterMul: 3,  // suspicion per second
-    floorRate: 1.1, floorMax: 55,
-    lockdown: 3.5,
-    ghostSkill: 0.7,                       // ghost's share of a perfect drain
-    reach: 46                              // px: how close counts as standing on something
-  };
-  var FALLBACK = {
-    order: ['bank'],
-    levels: { bank: { name: 'Fort Nocks',
-      sources: [{ id: 'chequing', x: 0.2, y: 0.3, rate: 50, heat: 0.8 }, { id: 'savings', x: 0.8, y: 0.3, rate: 80, heat: 1 },
-        { id: 'vault', x: 0.5, y: 0.52, rate: 140, heat: 1.6 }],
-      shelters: [{ id: 'terms', x: 0.5, y: 0.84 }] } }
-  };
-  function L() { var d = DATA.levels; return d && d.levels && d.order && d.order.length ? d : FALLBACK; }
-  function rule(k) {
-    var lv = S.def || {}, r = (DATA.levels && DATA.levels.rules) || {};
-    return lv[k] != null ? lv[k] : (r[k] != null ? r[k] : DEF[k]);
+  // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
+  function num(path, d) {
+    var o = DATA.levels, p = path.split('.');
+    for (var i = 0; o != null && i < p.length; i++) o = o[p[i]];
+    return typeof o === 'number' ? o : d;
   }
-  function line(id, fb) {
-    var s = DATA.story, t = s && ((s.lines && s.lines[id]) || s[id]);
-    if (t && typeof t === 'object' && !Array.isArray(t)) t = t.text;
-    if (Array.isArray(t)) t = t[Math.floor(Math.random() * t.length)];
-    return typeof t === 'string' ? t : fb;
+  var BOARD = [
+    { id: 'chequing', kind: 'source', x: 0.25, y: 0.20 }, { id: 'savings', kind: 'source', x: 0.75, y: 0.20 },
+    { id: 'vault', kind: 'source', x: 0.50, y: 0.50 }, { id: 'terms', kind: 'shelter', x: 0.25, y: 0.80 },
+    { id: 'tip', kind: 'bait', x: 0.75, y: 0.80 }];
+  function board() { var b = DATA.levels && DATA.levels.board; return b && b.length ? b : BOARD; }
+  function say(id, slots, fb) {
+    var s = DATA.story, t = '';
+    try { if (s && s.say) t = s.say(id, slots); } catch (e) {}
+    return t || (fb != null ? fb : '');
   }
   function sfx(id) { try { if (GAME.SOUND && GAME.SOUND.play) GAME.SOUND.play(id); } catch (e) {} }
   function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  function col(k, d) { var c = DATA.art && DATA.art.colors; return (c && typeof c[k] === 'string' && c[k]) || d; }
+  var C = { bg: col('bg', '#F4F2EC'), ink: col('ink', '#14213D'), card: col('card', '#fff'), hair: col('hairline', '#d9d6cc'),
+    muted: col('muted', '#7a8094'), accent: col('accent', '#2f6fed'), you: col('you', '#FF5A4F'), rival: col('rival', '#12B5A6'),
+    warn: col('warn', '#f5a623'), gold: col('gold', '#e0a800'), shelter: col('shelter', '#e3e1da') };
+  var rs = document.documentElement.style;
+  [['bg', C.bg], ['ink', C.ink], ['card', C.card], ['hair', C.hair], ['muted', C.muted], ['accent', C.accent], ['warn', C.warn]].forEach(function (p) { rs.setProperty('--' + p[0], p[1]); });
+  function tint() { rs.setProperty('--you', S.swap ? C.rival : C.you); rs.setProperty('--rival', S.swap ? C.you : C.rival); }
 
   // ---------- page
   var $ = function (id) { return document.getElementById(id); };
-  var cv = $('c'), ctx = cv.getContext('2d'), W = 390, H = 700, TOP = 100, BOT = 50;
+  var cv = $('c'), ctx = cv.getContext('2d'), W = 390, H = 700, TOP = 108, BOT = 56;
   function resize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    place();
+    S.spots.forEach(function (o) { var p = px(o.def); o.x = p.x; o.y = p.y; });
   }
   function px(p) { return { x: p.x * W, y: TOP + p.y * (H - TOP - BOT) }; }
-  function place() {
-    if (!S.def) return;
-    [S.sources, S.shelters].forEach(function (list) {
-      list.forEach(function (o) { var p = px(o.def); o.x = p.x; o.y = p.y; });
-    });
-  }
 
   // ---------- sprites: svg string -> image, or draw(ctx,w,h), or a labelled box
   var imgs = {};
   function art(id) { return DATA.art && DATA.art.sprites && DATA.art.sprites[id]; }
-  function sprite(id, x, y, size, fallbackColor, label) {
+  function sprite(id, x, y, size, fallbackColor) {
     var a = art(id);
     if (a && a.draw) { ctx.save(); ctx.translate(x - size / 2, y - size / 2); try { a.draw(ctx, size, size); } catch (e) {} ctx.restore(); return; }
     if (a && a.svg) {
@@ -63,181 +53,346 @@
       if (!im) { im = imgs[id] = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(a.svg); }
       if (im.complete && im.naturalWidth) { ctx.drawImage(im, x - size / 2, y - size / 2, size, size); return; }
     }
-    ctx.fillStyle = fallbackColor || '#556'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-    rr(x - size / 2, y - size / 2, size, size, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = '600 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(label || id, x, y);
+    ctx.fillStyle = fallbackColor || '#889'; ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+    rr(x - size / 2, y - size / 2, size, size, 8); ctx.fill(); ctx.stroke();
+    text(id, x, y, '600 10px system-ui', '#fff');
   }
   function rr(x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
+  function text(t, x, y, font, color) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); }
 
   // ---------- state
   function mover() { return { x: 0, y: 0, tx: 0, ty: 0, air: false, rest: 0 }; }
-  var S = { phase: 'intro', mode: 'ghost', level: null, def: null, stash: 0, exposure: 0, floor: 0, lock: 0, t: 0,
-    actor: mover(), rival: Object.assign(mover(), { stash: 0, connected: false, ghost: true, think: 0 }),
-    sources: [], shelters: [], hazards: [], carriers: [], bait: [], fx: [],
-    took: false, demo: 0, peak: 0, hits: 0, lost: 0, wonBack: 0, bagsLost: 0, bagsTackled: 0, tips: 0, tries: {} };
+  var S = { phase: 'intro', mode: 'ghost', swap: false, level: 'round', stash: 0, exposure: 0, floor: 0, lock: 0, t: 0, safe: 0,
+    actor: mover(), rival: Object.assign(mover(), { stash: 0, connected: false, ghost: true, think: 0, on: null }),
+    spots: [], sources: [], shelters: [], baitSpots: [], hazards: [], carriers: [], bait: [], fx: [],
+    took: false, demo: 0, peak: 0, hits: 0, lost: 0, wonBack: 0, bagsLost: 0, bagsTackled: 0, tips: 0, tries: {}, drains: {} };
+  var rounds = 0, coached = {}, tipT = 0;
 
-  function start(id, demo) {
-    var d = L(); if (!d.levels[id]) id = d.order[0];
-    var lv = d.levels[id];
-    S.level = id; S.def = lv; S.t = 0; S.exposure = 0; S.floor = 0; S.lock = 0; S.peak = 0; S.took = false; S.stash = 0;
-    S.hits = S.lost = S.wonBack = S.bagsLost = S.bagsTackled = S.tips = 0; S.tries = {}; S.lastTick = 99;
-    S.sources = (lv.sources || []).map(function (s, i) { return { id: s.id || 's' + i, def: s, x: 0, y: 0, rate: s.rate || 60, heat: s.heat || 1, open: true }; });
-    S.shelters = (lv.shelters || []).map(function (s, i) { return { id: s.id || 'h' + i, def: s, x: 0, y: 0 }; });
+  function toast(t, secs) { $('tiptext').textContent = t || ''; tipT = secs || 1.8; }
+  function coach(id, fb) { if (coached[id]) return false; coached[id] = 1; toast(say(id, null, fb), 3.2); return true; }
+
+  function start(demo) {
+    S.t = 0; S.exposure = 0; S.floor = 0; S.lock = 0; S.peak = 0; S.took = false; S.stash = 0; S.safe = 0; S.taking = null;
+    S.hits = S.lost = S.wonBack = S.bagsLost = S.bagsTackled = S.tips = 0;
+    S.tries = { captcha: { launched: 0, landed: 0 }, otp: { launched: 0, landed: 0 } }; S.drains = {}; S.lastTick = 99;
+    S.hazT = null; S.tipNext = num('tip.first', 8); S.gHit = num('ghost.hitEvery', 13); S.gTip = num('ghost.tipEvery', 17); S.lastOn = null;
+    S.spots = board().map(function (b) {
+      var p = px(b), sr = (DATA.levels && DATA.levels.sources && DATA.levels.sources[b.id]) || {};
+      return { id: b.id, kind: b.kind, def: b, x: p.x, y: p.y, rate: sr.rate || 80, heat: sr.heat || 15, open: true, lockT: 0 };
+    });
+    S.sources = S.spots.filter(function (o) { return o.kind === 'source'; });
+    S.shelters = S.spots.filter(function (o) { return o.kind === 'shelter'; });
+    S.baitSpots = S.spots.filter(function (o) { return o.kind === 'bait'; });
     S.hazards = []; S.carriers = []; S.bait = []; S.fx = [];
-    place();
-    var a = S.actor, p = px(lv.start || { x: 0.28, y: 0.97 }), r = S.rival, q = px(lv.rivalStart || { x: 0.72, y: 0.97 });
+    var a = S.actor, st = (DATA.levels && DATA.levels.start) || { x: 0.5, y: 0.8 }, p = px(st), r = S.rival, q = px({ x: st.x, y: 0.02 });
     a.x = a.tx = p.x; a.y = a.ty = p.y; a.air = false; a.rest = 0;
-    r.x = r.tx = q.x; r.y = r.ty = q.y; r.air = false; r.rest = 0; r.stash = 0; r.think = 1; r.ghost = S.mode === 'ghost'; r.connected = !r.ghost;
-    S.demo = demo ? 3.5 : 0; S.phase = demo ? 'intro' : 'play';
-    $('end').hidden = true; $('menu').hidden = !demo; $('hud').style.visibility = 'visible';
-    $('youname').textContent = line('you', 'You'); $('rivname').textContent = r.ghost ? line('ghost', 'Ghost') : line('rival', 'Rival');
-    $('xlabel').textContent = line('exposure', 'Suspicion');
-    $('tip').textContent = demo ? '' : line('tip', 'Tap an account to drain it');
-    if (!demo) { sfx('start'); if (GAME.newRun) try { GAME.newRun(); } catch (e) {} }
+    r.x = r.tx = q.x; r.y = r.ty = q.y; r.air = false; r.rest = 0; r.stash = 0; r.think = 1.2; r.on = null;
+    r.ghost = S.mode !== 'pair'; r.connected = !r.ghost;
+    S.demo = demo ? 4 : 0; S.phase = demo ? 'intro' : 'play';
+    $('end').hidden = true; $('pair').hidden = true; $('menu').hidden = !demo; tint();
+    $('youname').textContent = S.myName || say('you', null, 'You');
+    $('rivname').textContent = r.ghost ? say('ghost', null, 'Ghost') : (S.rivalName || say('rival', null, 'Rival'));
+    $('xlabel').textContent = say('suspicion', null, 'Suspicion');
+    $('goal').textContent = say('goal', { secs: num('round.secs', 60) }, 'Steal more than your rival.');
+    toast('');
+    if (!demo) { sfx('start'); if (!coached.coach_hop) coach('coach_hop', 'Tap an account to drain it.'); }
   }
   function menu() {
-    S.mode = 'ghost'; start(L().order[0], true);
-    $('title').textContent = line('title', 'Fraud Runners'); $('reason').textContent = line('reason', '');
-    $('bstart').textContent = line('btn.start', 'Start a game'); $('bjoin').textContent = line('btn.join', 'Join a game');
-    $('bghost').textContent = line('btn.ghost', 'Practise against a ghost');
+    S.mode = 'ghost'; S.swap = false; start(true);
+    $('title').textContent = say('title', null, 'Fraud Runners');
+    $('premise').textContent = say('goal', { secs: num('round.secs', 60) }, 'Steal more than your rival.'); $('reason').textContent = say('reason');
+    $('bstart').textContent = say('btn_start', null, 'Start a game'); $('bjoin').textContent = say('btn_join', null, 'Join a game');
+    $('bghost').textContent = say('btn_ghost', null, 'Practise against a ghost');
   }
-  function hop(m, x, y) {
-    m.tx = Math.max(24, Math.min(W - 24, x)); m.ty = Math.max(TOP + 20, Math.min(H - 24, y)); m.air = true;
-  }
+  function play(mode) { S.mode = mode || 'ghost'; if (S.mode !== 'pair') S.swap = false; start(false); }
+  function hop(m, x, y) { m.tx = Math.max(24, Math.min(W - 24, x)); m.ty = Math.max(TOP + 10, Math.min(H - 24, y)); m.air = true; }
   function move(m) {
     if (m.air) {
-      var dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy), v = rule('hopSpeed') * W * DT;
-      if (d <= v) { m.x = m.tx; m.y = m.ty; m.air = false; m.rest = rule('rest'); }
+      var dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy), v = num('actor.hopSpeed', 2.6) * W * DT;
+      if (d <= v) { m.x = m.tx; m.y = m.ty; m.air = false; m.rest = num('actor.rest', 0.16); }
       else { m.x += dx / d * v; m.y += dy / d * v; }
     } else if (m.rest > 0) m.rest -= DT;
   }
-  function near(m, o, r) { return Math.hypot(m.x - o.x, m.y - o.y) < (r || rule('reach')); }
+  function near(m, o, r) { return Math.hypot(m.x - o.x, m.y - o.y) < (r || 50); }
+  function spotAt(m) { for (var i = 0; i < S.spots.length; i++) if (near(m, S.spots[i])) return S.spots[i]; return null; }
 
-  var endAt = 0;
-  function end() {
-    var r = S.rival, diff = Math.round(S.stash) - Math.round(r.stash);
-    var res = diff > 0 ? 'win' : diff < 0 ? 'lose' : 'draw';
-    S.phase = diff > 0 ? 'won' : 'over'; S.result = res; sfx(res);
-    var rec = { stage: S.level, outcome: res === 'win' ? 'clear' : res === 'lose' ? 'lost:rival' : 'draw',
-      secs: Math.round(S.t * 10) / 10, score: Math.round(S.stash), stash: Math.round(S.stash), quota: Math.round(r.stash),
-      loot: Math.round(S.stash), rivalLoot: Math.round(r.stash), peakExposure: Math.round(S.peak), peakSuspicion: Math.round(S.peak),
-      hits: S.hits, lost: Math.round(S.lost), wonBack: Math.round(S.wonBack), bagsLost: S.bagsLost, bagsTackled: S.bagsTackled,
-      tips: S.tips, mode: S.mode, tries: S.tries };
-    try { if (GAME.report) GAME.report(rec); } catch (e) {}
-    $('endtitle').textContent = line('end.' + res, res === 'win' ? 'You win!' : res === 'lose' ? 'You lose' : 'Draw');
-    $('endline').textContent = money(S.stash) + ' vs ' + money(r.stash) + (diff ? ' — by ' + money(Math.abs(diff)) : '');
-    $('endbtn').textContent = line('btn.again', 'Go again'); $('endmenu').textContent = line('btn.menu', 'Menu');
-    $('endnet').textContent = ''; $('end').hidden = false; $('tip').textContent = '';
-    endAt = performance.now();
-    var N = GAME.NET;
-    if (N && N.scores) {
-      try { Promise.resolve(N.scores({ fresh: true })).then(function (b) { showNet(b, rec.score); }, function () {}); } catch (e) {}
+  // ---------- hazards: captcha walks to your account and locks it; otp dashes through where you stood
+  function launch(kind) {
+    var a = S.actor, h = { id: kind + Math.round(S.t * 10), kind: kind, warn: true, t: 0, state: 'come' };
+    if (kind === 'captcha') {
+      var tg = null, bd = 1e9;
+      S.sources.forEach(function (s) { var d = Math.hypot(s.x - a.tx, s.y - a.ty); if (d < bd) { bd = d; tg = s; } });
+      if (!tg) return;
+      h.target = tg; h.x = tg.x < W / 2 ? -30 : W + 30; h.y = tg.y - 20;
+      coach('coach_captcha'); sfx('warnCaptcha');
+    } else {
+      h.ax = a.air ? a.tx : a.x; h.ay = a.air ? a.ty : a.y;
+      var side = Math.random() < 0.5 ? -1 : 1;
+      h.x = side < 0 ? 18 : W - 18; h.y = Math.max(TOP + 20, Math.min(H - 60, h.ay + (Math.random() - 0.5) * 320));
+      var d = Math.hypot(h.ax - h.x, h.ay - h.y) || 1; h.dx = (h.ax - h.x) / d; h.dy = (h.ay - h.y) / d; h.state = 'warn';
+      coach('coach_otp'); sfx('warnOtp');
+    }
+    S.tries[kind].launched++; S.hazards.push(h);
+  }
+  function hazards() {
+    var a = S.actor, grounded = !a.air && S.safe <= 0;
+    for (var i = S.hazards.length - 1; i >= 0; i--) {
+      var h = S.hazards[i], gone = false; h.t += DT;
+      if (h.kind === 'captcha') {
+        var tx = h.target.x + 26, ty = h.target.y - 20;
+        if (h.state === 'come') {
+          var dx = tx - h.x, dy = ty - h.y, d = Math.hypot(dx, dy), v = num('hazards.captcha.walkSpeed', 0.55) * W * DT;
+          if (d <= v) { h.x = tx; h.y = ty; h.state = 'warn'; h.t = 0; sfx('warn'); } else { h.x += dx / d * v; h.y += dy / d * v; }
+        } else if (h.t >= num('hazards.captcha.warn', 0.7)) {
+          if (grounded && near(a, h.target)) hit('captcha');
+          h.target.lockT = num('hazards.captcha.lock', 4); gone = true;
+        }
+      } else {
+        if (h.state === 'warn') { if (h.t >= num('hazards.otp.warn', 0.6)) { h.state = 'dash'; h.warn = false; } }
+        else {
+          var sp = num('hazards.otp.dashSpeed', 3.2) * W * DT; h.x += h.dx * sp; h.y += h.dy * sp;
+          if (!h.done && grounded && Math.hypot(a.x - h.x, a.y - h.y) < num('hazards.otp.reach', 0.09) * W) { h.done = true; hit('otp'); }
+          if (h.x < -40 || h.x > W + 40 || h.y < -40 || h.y > H + 40) gone = true;
+        }
+      }
+      if (gone) S.hazards.splice(i, 1);
     }
   }
-  function showNet(b, mine) {
-    if (!b || S.phase === 'play' || S.phase === 'intro') return;
-    var out = [], N = GAME.NET;
-    try { var rk = N.rank && N.rank(b, mine); if (rk && rk.rank) out.push('You are #' + rk.rank + ' of ' + rk.of); } catch (e) {}
-    if (b.top && b.top.length) out.push(b.top.slice(0, 5).map(function (r, i) { return (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.score); }).join('\n'));
-    var goal = rule('crowdGoal');
-    if (goal && b.total != null) out.push(line('crowd', 'Crowd haul') + ': ' + money(b.total) + ' / ' + money(goal));
-    $('endnet').textContent = out.join('\n');
+  function hit(kind) {
+    var a = S.actor;
+    S.hits++; S.tries[kind].landed++; S.safe = num('hit.safe', 1.3); sfx('hit');
+    var amt = Math.min(Math.max(S.stash * num('hit.share', 0.3), num('hit.min', 150)), num('hit.max', 1500), S.stash);
+    S.fx.push({ x: a.x, y: a.y, t: 0, burst: 1 });
+    if (amt < 1) { toast(say('hit_' + kind, null, 'Caught!')); return; }
+    S.stash -= amt; S.lost += amt;
+    S.carriers.push({ x: a.x, y: a.y - 10, holds: amt, t: num('bag.tackleWindow', 1.5), T: num('bag.tackleWindow', 1.5), own: true, vx: (Math.random() < 0.5 ? -1 : 1) * 46, vy: -62 });
+    toast(say('bag_out', null, 'Tap the bag!'), 1.5);
   }
+  function carriers() {
+    for (var i = S.carriers.length - 1; i >= 0; i--) {
+      var c = S.carriers[i]; c.t -= DT; c.x += c.vx * DT; c.y += c.vy * DT;
+      c.x = Math.max(30, Math.min(W - 30, c.x)); c.y = Math.max(TOP + 24, Math.min(H - 40, c.y));
+      if (c.t > 0) continue;
+      S.carriers.splice(i, 1);
+      if (!c.own) continue;
+      S.bagsLost++; sfx('escaped'); toast(say('bag_lost', null, 'Bag escaped!'));
+      if (S.rival.ghost) { if (Math.random() < num('ghost.stealChance', 0.5)) S.rival.stash += c.holds * num('bag.stealShare', 0.5); }
+      else emit('bag', c.holds);
+    }
+  }
+  function gift(holds) {   // a rival's escaped bag lands on my screen: tap to keep a share
+    S.carriers.push({ x: W * (0.25 + Math.random() * 0.5), y: TOP + 40, holds: holds, t: num('bag.stealWindow', 3), T: num('bag.stealWindow', 3), own: false, vx: 0, vy: 38 });
+    if (!coach('coach_gift')) toast(say('bag_gift', null, 'Rival dropped a bag!'));
+  }
+  function grab(c) {
+    S.carriers.splice(S.carriers.indexOf(c), 1);
+    var got = c.holds * (c.own ? num('bag.tackleBack', 0.85) : num('bag.stealShare', 0.5));
+    S.stash += got; S.fx.push({ x: c.x, y: c.y, t: 0, burst: 2 });
+    if (c.own) { S.wonBack += got; S.bagsTackled++; sfx('tackle'); toast(say('bag_saved', null, 'Got it back!')); }
+    else { sfx('tip'); emit('stole', got); }
+  }
+  function emit(kind, n) { try { if (GAME.netEvent) GAME.netEvent(kind, n); } catch (e) {} }
 
-  // ---------- ghost rival: hops between accounts, drains at ghostSkill
+  // ---------- ghost rival: a figure that hops between accounts; its loot follows levels.ghost
   function ghost() {
-    var r = S.rival;
-    move(r);
-    r.think -= DT;
+    var r = S.rival, g = num('ghost.rate', 62);
+    move(r); r.think -= DT;
     if (r.think <= 0 && !r.air && S.sources.length) {
       var s = S.sources[Math.floor(Math.random() * S.sources.length)];
-      hop(r, s.x + 26, s.y + 8); r.think = 2.5 + Math.random() * 4;
+      hop(r, s.x + 28, s.y - 4); r.think = 2.5 + Math.random() * 4;
     }
-    if (!r.air && r.rest <= 0) S.sources.forEach(function (s) {
-      if (s.open && near(r, s)) r.stash += s.rate * rule('ghostSkill') * DT;
-    });
+    r.on = r.air ? null : spotAt(r);
+    if (r.on && r.on.kind === 'source') r.stash += g * (1 + num('ghost.wobble', 0.35) * Math.sin(S.t * 0.9)) * 1.15 * DT;
+    if (!S.took) return;
+    S.gHit -= DT; S.gTip -= DT;
+    if (S.gHit <= 0) { S.gHit = num('ghost.hitEvery', 13); var b = r.stash * num('ghost.hitLoss', 0.22); if (b > 20) { r.stash -= b; gift(b); } }
+    if (S.gTip <= 0) { S.gTip = num('ghost.tipEvery', 17); toast(say('tip_incoming', null, 'Rival sent a checkbox!')); launch('captcha'); }
   }
 
   // ---------- step (fixed)
   var DT = 1 / 60;
   function step() {
-    var a = S.actor, demo = S.phase === 'intro';
+    var a = S.actor, demo = S.phase === 'intro', secs = num('round.secs', 60);
+    if (tipT > 0) { tipT -= DT; if (tipT <= 0) $('tiptext').textContent = ''; }
     if (!demo && S.phase !== 'play') return;
     S.t += DT;
     if (demo) {
       S.demo -= DT;
-      var v = S.sources[S.sources.length - 1];
-      if (S.demo < 3 && !a.air && v && !near(a, v)) hop(a, v.x - 20, v.y + 8);
-      if (S.demo <= 0) { start(S.level, true); return; }
+      var v = S.sources[S.demo > 2 ? 0 : 1] || S.sources[0];
+      if (S.demo < 3.6 && !a.air && v && !near(a, v)) hop(a, v.x - 22, v.y + 6);
+      if (S.demo <= 0) { start(true); return; }
     }
     move(a);
-    if (!demo) { if (S.rival.ghost) ghost(); else if (GAME.netStep) GAME.netStep(DT); }
+    if (!demo) { if (S.rival.ghost) ghost(); else if (GAME.netStep) try { GAME.netStep(DT, S); } catch (e) {} }
+    // accounts open or shut
+    if (S.lock > 0) S.lock -= DT;
+    S.sources.forEach(function (s) { if (s.lockT > 0) s.lockT -= DT; s.open = S.lock <= 0 && s.lockT <= 0; });
     // take
-    var taking = null, sheltered = false;
-    if (S.lock > 0) { S.lock -= DT; if (S.lock <= 0) S.sources.forEach(function (s) { s.open = true; }); }
-    if (!a.air && a.rest <= 0) {
-      S.sources.forEach(function (s) {
-        if (taking || !s.open || !near(a, s)) return;
-        taking = s; S.took = true;
-        S.stash += s.rate * DT; sfx('drain');
-        if (Math.random() < 0.3) S.fx.push({ x: s.x + (Math.random() - 0.5) * 30, y: s.y, t: 0 });
-      });
-      S.shelters.forEach(function (s) { if (near(a, s)) sheltered = true; });
+    var on = !a.air && a.rest <= 0 ? spotAt(a) : null, taking = null;
+    if (on !== S.lastOn) { if (on && on.kind === 'source') S.drains[on.id] = (S.drains[on.id] || 0) + 1; S.lastOn = on; }
+    if (on && on.kind === 'source' && on.open) {
+      taking = on; S.took = true;
+      var shared = S.rival.on === on && !demo;
+      S.stash += on.rate * (shared ? num('contestedShare', 0.5) : 1) * DT; sfx('drain');
+      if (shared) coach('coach_shared');
+      if (Math.random() < 0.3) S.fx.push({ x: on.x + (Math.random() - 0.5) * 40, y: on.y, t: 0 });
+      if (!demo && on.id !== 'vault' && S.t > 5) coach('coach_vault');
     }
     S.taking = taking;
     for (var i = S.fx.length - 1; i >= 0; i--) { S.fx[i].t += DT; if (S.fx[i].t > 0.5) S.fx.splice(i, 1); }
     if (demo) return;
+    var sheltered = on && on.kind === 'shelter';
     // suspicion
-    S.floor = Math.min(rule('floorMax'), S.floor + rule('floorRate') * DT);
-    S.exposure += taking ? rule('expUp') * taking.heat * DT : -rule('expDown') * (sheltered ? rule('shelterMul') : 1) * DT;
+    S.floor = Math.min(num('suspicion.floorMax', 50), S.floor + num('suspicion.floorRise', 0.9) * DT);
+    S.exposure += taking ? taking.heat * DT : -num('suspicion.cool', 9) * (sheltered ? num('suspicion.shelterMult', 3) : 1) * DT;
     S.exposure = Math.max(sheltered ? 0 : S.floor, Math.min(100, S.exposure));
     S.peak = Math.max(S.peak, S.exposure);
+    if (S.exposure > 60) coach('coach_suspicion');
     if (S.exposure >= 100 && S.lock <= 0) {
-      S.lock = rule('lockdown'); S.exposure = 70; S.sources.forEach(function (s) { s.open = false; }); sfx('warn');
-      $('tip').textContent = line('lock', 'Accounts frozen! Lie low.');
+      S.lock = num('suspicion.lockdown', 3.5); S.exposure = 60; sfx('lockdown');
+      if (!coach('coach_terms')) toast(say('hit_suspicion', null, 'Accounts frozen!'), 2.5);
     }
-    var left = Math.ceil(rule('roundSecs') - S.t);
-    if (left <= 5 && left > 0 && left < S.lastTick) { S.lastTick = left; sfx('tick'); }
-    if (S.t >= rule('roundSecs')) end();
+    // hazards: none until the first dollar, then a quiet spell, then gaps that shrink with suspicion
+    if (S.safe > 0) S.safe -= DT;
+    var left = secs - S.t;
+    if (S.took) {
+      if (S.hazT == null) S.hazT = num('hazards.quiet', 2.5);
+      S.hazT -= DT;
+      if (S.hazT <= 0 && S.hazards.length < 2) {
+        var k = S.tries.captcha.launched <= S.tries.otp.launched ? 'captcha' : 'otp';
+        if (S.tries.captcha.launched + S.tries.otp.launched > 1 && Math.random() < 0.4) k = k === 'otp' ? 'captcha' : 'otp';
+        launch(k);
+        var gc = num('hazards.gapCalm', 3.4), gh = num('hazards.gapHot', 1.1);
+        S.hazT = (gc + (gh - gc) * S.exposure / 100) * (left <= 20 ? 1 - num('hazards.lateBoost', 0.25) : 1);
+      }
+    }
+    hazards(); carriers();
+    // tip card
+    if (S.t >= S.tipNext && S.baitSpots.length) {
+      S.tipNext += num('tip.every', 11);
+      var bs = S.baitSpots[0]; S.bait = [{ x: bs.x, y: bs.y, t: num('tip.lasts', 3.5), spot: bs }]; coach('coach_tip');
+    }
+    if (S.bait.length) {
+      var b = S.bait[0]; b.t -= DT;
+      if (on === b.spot) { S.stash += num('tip.bonus', 100); S.tips++; S.bait = []; sfx('tip'); toast(say('tip_used', null, 'Cashback!')); emit('tip', 1); }
+      else if (b.t <= 0) S.bait = [];
+    }
+    var lt = Math.ceil(left);
+    if (lt <= 5 && lt > 0 && lt < S.lastTick) { S.lastTick = lt; sfx('tick'); }
+    if (S.t >= secs) end();
+  }
+
+  // ---------- end of round
+  var endAt = 0;
+  function record(outcome) {
+    var r = S.rival;
+    return { stage: 'round', mode: S.mode === 'pair' ? 'pair' : 'ghost', outcome: outcome, secs: Math.round(S.t * 10) / 10,
+      score: Math.round(S.stash), loot: Math.round(S.stash), rivalLoot: Math.round(r.stash), hits: S.hits, bagsLost: S.bagsLost,
+      bagsTackled: S.bagsTackled, tips: S.tips, peakSuspicion: Math.round(S.peak), tries: S.tries, drains: S.drains };
+  }
+  function end() {
+    var r = S.rival, mine = Math.round(S.stash), diff = mine - Math.round(r.stash);
+    var res = diff > 0 ? 'win' : diff < 0 ? 'lose' : 'draw';
+    S.phase = diff > 0 ? 'won' : 'over'; S.result = res; sfx(res); rounds++;
+    S.hazards = []; S.carriers = []; S.bait = [];
+    try { if (GAME.report) GAME.report(record(res === 'win' ? 'clear' : res === 'lose' ? 'lost:rival' : 'draw')); } catch (e) {}
+    emit('end', mine);
+    var m = money(Math.abs(diff));
+    $('endtitle').textContent = say('end_' + res, { margin: m }, res === 'win' ? 'You win by ' + m : res === 'lose' ? 'You lose by ' + m : 'Draw');
+    $('endline').textContent = say('end_you', { loot: money(mine) }, 'You ' + money(mine)) + '  ·  ' + say('end_rival', { rivalLoot: money(r.stash) }, 'Rival ' + money(r.stash));
+    var mail = say('line_' + res, { round: rounds }), from = say('email_from');
+    $('endmail').textContent = mail ? (from ? from + ' ' : '') + mail : '';
+    $('endbtn').textContent = say('again', null, 'Go again'); $('endmenu').textContent = say('menu', null, 'Menu');
+    $('endnet').textContent = ''; $('end').hidden = false; toast('');
+    endAt = performance.now();
+    var N = GAME.NET;
+    if (N && N.scores) {
+      try { if (N.submit) N.submit({ loot: mine }); } catch (e) {}
+      try { Promise.resolve(N.scores({ fresh: true })).then(showNet, function () {}); } catch (e) {}
+    }
+  }
+  function showNet(b) {
+    if (!b || S.phase === 'play' || S.phase === 'intro') return;
+    var out = [];
+    if (b.place && b.of) out.push('You are ' + b.place + ' of ' + b.of + (b.me && b.me.name ? ' · ' + b.me.name : ''));
+    if (b.top && b.top.length) out.push(b.top.slice(0, 5).map(function (r, i) { return (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.loot != null ? r.loot : r.score); }).join('\n'));
+    var goal = num('crowdGoal', 0);
+    if (goal && typeof b.crowd === 'number') out.push(say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'Room: ' + money(b.crowd) + ' / ' + money(goal)));
+    $('endnet').textContent = out.join('\n');
   }
 
   // ---------- draw
   function hud() {
-    var r = S.rival, scale = Math.max(rule('goal'), S.stash, r.stash), left = Math.max(0, Math.ceil(rule('roundSecs') - S.t));
+    var r = S.rival, scale = Math.max(1500, S.stash, r.stash) * 1.15, secs = num('round.secs', 60), left = Math.max(0, Math.ceil(secs - S.t));
     $('num').textContent = money(S.stash); $('rnum').textContent = money(r.stash);
     $('qbar').style.width = S.stash / scale * 100 + '%'; $('rbar').style.width = r.stash / scale * 100 + '%';
     $('xbar').style.width = S.exposure + '%';
-    $('hud').className = S.lock > 0 ? 'lock' : '';
-    $('clock').textContent = S.phase === 'intro' ? rule('roundSecs') : left; $('clock').className = left <= 5 ? 'low' : '';
+    $('hud').className = S.lock > 0 || S.exposure > 50 ? 'hot' : '';
+    $('clock').textContent = S.phase === 'intro' ? secs : left; $('clock').className = left <= 5 && S.phase === 'play' ? 'low' : '';
   }
   function crook(m, id, color, t) {
     var bob = m.air ? -10 : Math.sin(t * 5) * 2;
-    ctx.fillStyle = '#0006'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 22, 16, 5, 0, 0, 7); ctx.fill();
-    sprite(id, m.x, m.y + bob, 52, color);
+    ctx.fillStyle = '#14213d33'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 24, 16, 5, 0, 0, 7); ctx.fill();
+    sprite(id, m.x, m.y + bob, 54, color);
+  }
+  function card(s, t) {
+    var w = 122, h = 92, x = s.x - w / 2, y = s.y - h / 2, src = s.kind === 'source', shut = src && !s.open;
+    ctx.fillStyle = s.kind === 'shelter' ? C.shelter : C.card; ctx.strokeStyle = S.taking === s ? C.gold : C.hair; ctx.lineWidth = S.taking === s ? 3 : 1.5;
+    rr(x, y, w, h, 14); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = shut ? 0.3 : 1;
+    sprite(s.id, x + 28, y + 30, 40, C.accent);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    if (src) { ctx.font = '800 18px system-ui'; ctx.fillStyle = C.ink; ctx.fillText('$' + s.rate + '/s', x + 54, y + 30); }
+    var lb = say(s.id, null, s.id), fs = 13;
+    ctx.font = '700 13px system-ui'; while (ctx.measureText(lb).width > w - 16 && fs > 9) { fs--; ctx.font = '700 ' + fs + 'px system-ui'; }
+    ctx.textAlign = 'center'; ctx.fillStyle = C.ink; ctx.fillText(lb, s.x, y + 64);
+    var nt = src ? '' : say(s.id + '_note');
+    if (nt) { ctx.font = '500 10px system-ui'; ctx.fillStyle = C.muted; ctx.fillText(nt, s.x, y + 79); }
+    ctx.globalAlpha = 1;
+    if (shut) text(say('locked', null, 'LOCKED'), s.x, s.y - 14, '800 15px system-ui', C.warn);
+    else if (src && S.rival.on === s && S.taking === s) text(say('shared', null, 'shared'), s.x, s.y + 36, '700 11px system-ui', C.warn);
   }
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    var a = S.actor, t = S.t;
-    if (art('bg')) sprite('bg', W / 2, H / 2, Math.max(W, H));
-    S.shelters.forEach(function (s) { sprite(s.def.sprite || s.id, s.x, s.y, 64, '#2d5a4a'); });
-    S.sources.forEach(function (s) {
-      ctx.globalAlpha = s.open ? 1 : 0.35;
-      sprite(s.def.sprite || s.id, s.x, s.y, s.def.size || 78, '#7a5c1e');
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#ffd23f'; ctx.font = '700 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(s.open ? '$' + s.rate + '/s' : line('frozen', 'FROZEN'), s.x, s.y + (s.def.size || 78) / 2 + 10);
-      if (S.taking === s) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, 48 + Math.sin(t * 12) * 3, 0, 7); ctx.stroke(); }
+    var a = S.actor, t = S.t, i;
+    S.spots.forEach(function (s) { if (s.kind !== 'bait') card(s, t); });
+    S.bait.forEach(function (b) {
+      var p = 1 + Math.sin(t * 10) * 0.06; ctx.fillStyle = C.card; ctx.strokeStyle = C.gold; ctx.lineWidth = 3;
+      rr(b.x - 56 * p, b.y - 36 * p, 112 * p, 72 * p, 14); ctx.fill(); ctx.stroke();
+      sprite('tip', b.x - 30, b.y - 6, 36, C.gold);
+      ctx.textAlign = 'left'; ctx.font = '700 11px system-ui'; ctx.fillStyle = C.ink; ctx.fillText(say('tip', null, 'Cashback').slice(0, 14), b.x - 10, b.y - 8);
+      ctx.fillStyle = C.gold; ctx.fillRect(b.x - 46, b.y + 22, 92 * Math.max(0, b.t / num('tip.lasts', 3.5)), 5);
     });
-    ctx.fillStyle = '#ffd23f';
-    S.fx.forEach(function (f) { ctx.globalAlpha = 1 - f.t * 2; ctx.beginPath(); ctx.arc(f.x + (a.x - f.x) * f.t * 2, f.y - f.t * 60 + (a.y - f.y) * f.t, 5, 0, 7); ctx.fill(); });
+    S.fx.forEach(function (f) {
+      if (f.burst) { ctx.strokeStyle = f.burst === 1 ? C.warn : C.gold; ctx.lineWidth = 5; ctx.globalAlpha = 1 - f.t * 2; ctx.beginPath(); ctx.arc(f.x, f.y, 20 + f.t * 120, 0, 7); ctx.stroke(); }
+      else { ctx.globalAlpha = 1 - f.t * 2; var fx = f.x + (a.x - f.x) * f.t * 2, fy = f.y - f.t * 60 + (a.y - f.y) * f.t; if (art('coin')) sprite('coin', fx, fy, 16); else { ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(fx, fy, 5, 0, 7); ctx.fill(); } }
+    });
     ctx.globalAlpha = 1;
-    if (S.phase !== 'intro') crook(S.rival, 'rival', '#e0528c', t + 1);
-    if (a.air) { ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.tx, a.ty, 12, 0, 7); ctx.stroke(); }
-    crook(a, 'crook', '#3b82f6', t);
+    if (S.phase !== 'intro') crook(S.rival, S.swap ? 'crook' : 'rival', S.swap ? C.you : C.rival, t + 1);
+    if (a.air) { ctx.strokeStyle = '#14213d55'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.tx, a.ty, 12, 0, 7); ctx.stroke(); }
+    if (S.safe > 0 && Math.sin(t * 40) > 0) ctx.globalAlpha = 0.4;
+    crook(a, S.swap ? 'rival' : 'crook', S.swap ? C.rival : C.you, t);
+    ctx.globalAlpha = 1;
+    for (i = 0; i < S.hazards.length; i++) {
+      var h = S.hazards[i], hx = h.x, hy = h.y, flash = Math.sin(t * 30) > 0;
+      if (h.kind === 'otp' && h.state === 'warn') {
+        hx += Math.sin(t * 60) * 3;
+        ctx.strokeStyle = C.warn; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(h.x + h.dx * 900, h.y + h.dy * 900); ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (h.kind === 'captcha' && h.state === 'warn' && flash) { ctx.strokeStyle = C.warn; ctx.lineWidth = 5; rr(h.target.x - 64, h.target.y - 49, 128, 98, 16); ctx.stroke(); }
+      ctx.fillStyle = C.card; ctx.strokeStyle = C.warn; ctx.lineWidth = 2; rr(hx - 26, hy - 26, 52, 52, 10); ctx.fill(); ctx.stroke();
+      sprite(h.kind, hx, hy, 44, C.warn);
+    }
+    for (i = 0; i < S.carriers.length; i++) {
+      var c = S.carriers[i];
+      ctx.fillStyle = c.own ? C.warn : C.gold; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(c.x, c.y, 40, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.own ? C.warn : C.gold; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(c.x, c.y, 40, -1.57, -1.57 + 6.283 * Math.max(0, c.t / c.T)); ctx.stroke();
+      sprite('bag', c.x, c.y + Math.sin(t * 16) * 3, 50, C.gold);
+      text(money(c.holds), c.x, c.y + 54, '800 14px system-ui', C.ink);
+    }
     hud();
   }
 
@@ -252,55 +407,60 @@
   // ---------- input: one tap
   function tap(e) {
     try { if (GAME.AUDIO && GAME.AUDIO.unlock) GAME.AUDIO.unlock(); } catch (er) {}
-    if (e.target && e.target.tagName === 'BUTTON') return;
+    var tg = e.target && e.target.tagName;
+    if (tg === 'BUTTON' || tg === 'INPUT') return;
     e.preventDefault();
+    if (!$('pair').hidden) return;
     if (S.phase === 'intro') { play('ghost'); return; }           // a tap skips the demo into practice
     if (S.phase !== 'play') return;
-    if ($('tip').textContent && S.t > 3 && S.lock <= 0) $('tip').textContent = '';
-    // snap a tap near an account or shelter onto it
-    var x = e.clientX, y = e.clientY, best = null, bd = 60;
-    S.sources.concat(S.shelters).forEach(function (o) { var d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } });
-    if (best) { x = best.x - 20; y = best.y + 8; }
+    var x = e.clientX, y = e.clientY, best = null, bd = 58, i;
+    for (i = 0; i < S.carriers.length; i++) { var d = Math.hypot(S.carriers[i].x - x, S.carriers[i].y - y); if (d < bd) { bd = d; best = S.carriers[i]; } }
+    if (best) { grab(best); return; }
+    bd = 74;
+    S.spots.forEach(function (o) { if (o.kind === 'bait' && !S.bait.length) return; var d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } });
+    if (best) { x = best.x - 22; y = best.y + 6; }
     hop(S.actor, x, y); sfx('hop');
   }
-  function play(mode, id) { S.mode = mode; start(id || L().order[0]); }
-  GAME.play = play;
   window.addEventListener('pointerdown', tap, { passive: false });
   $('bghost').addEventListener('click', function () { play('ghost'); });
   function pair(kind) {
-    var N = window.NET;
-    if (GAME.pair) { GAME.pair(kind); return; }
-    $('menumsg').textContent = line('nopair', 'No signal to the other crook yet. Practise against the ghost.');
+    if (GAME.pair) { try { GAME.pair(kind); return; } catch (e) {} }
+    $('menumsg').textContent = say('pair_offline', null, 'Service unavailable. Practise against a ghost instead.');
   }
   $('bstart').addEventListener('click', function () { pair('start'); });
   $('bjoin').addEventListener('click', function () { pair('join'); });
-  $('endbtn').addEventListener('click', function () { if (performance.now() - endAt > 400) play(S.mode === 'pair' && !GAME.pair ? 'ghost' : S.mode, S.level); });
-  $('endmenu').addEventListener('click', function () { if (performance.now() - endAt > 400) menu(); });
-  window.addEventListener('resize', resize);
-  window.addEventListener('pagehide', function () {
-    if (S.phase === 'play' && GAME.report) try { GAME.report({ stage: S.level, outcome: 'quit', secs: Math.round(S.t * 10) / 10, score: Math.round(S.stash), loot: Math.round(S.stash), rivalLoot: Math.round(S.rival.stash), hits: S.hits, mode: S.mode }); } catch (e) {}
+  $('endbtn').addEventListener('click', function () {
+    if (performance.now() - endAt < 400) return;
+    if (S.mode === 'pair' && GAME.rematch) { try { GAME.rematch(); return; } catch (e) {} }
+    play('ghost');
   });
+  $('endmenu').addEventListener('click', function () { if (performance.now() - endAt > 400) menu(); });
+  function muteShow() { var A = GAME.AUDIO; $('mute').hidden = !A || !A.mute; $('mute').textContent = A && A.muted ? '🔇' : '🔊'; }
+  $('mute').addEventListener('click', function () { var A = GAME.AUDIO; try { if (A && A.mute) A.mute(!A.muted); } catch (e) {} muteShow(); });
+  muteShow();
+  window.addEventListener('resize', resize);
+  window.addEventListener('pagehide', function () { if (S.phase === 'play' && GAME.report) try { GAME.report(record('quit')); } catch (e) {} });
 
   // ---------- harness
   GAME.state = function () {
-    var a = S.actor, r = S.rival;
-    return { phase: S.phase, level: S.level, mode: S.mode, stash: Math.round(S.stash), quota: Math.max(1, Math.round(r.stash)), exposure: Math.round(S.exposure),
-      secsLeft: Math.max(0, rule('roundSecs') - S.t), result: S.phase === 'play' || S.phase === 'intro' ? null : S.result,
+    var a = S.actor, r = S.rival, live = S.phase === 'play';
+    return { phase: S.phase, level: 'round', mode: S.mode, stash: S.phase === 'intro' ? 0 : Math.round(S.stash), quota: Math.max(1, Math.round(r.stash) + 1), exposure: Math.round(S.exposure),
+      secsLeft: Math.max(0, num('round.secs', 60) - S.t), result: live || S.phase === 'intro' ? null : S.result,
       actor: { x: a.x, y: a.y, air: a.air },
       rival: { stash: Math.round(r.stash), x: r.x, y: r.y, connected: r.connected, ghost: r.ghost },
       sources: S.sources.map(function (s) { return { id: s.id, x: s.x, y: s.y, value: s.rate, open: s.open }; }),
       shelters: S.shelters.map(function (s) { return { id: s.id, x: s.x, y: s.y }; }),
-      hazards: S.hazards.map(function (h) { return { id: h.id, kind: h.kind, x: h.x, y: h.y, warn: !!h.warn }; }),
-      carriers: S.carriers.map(function (c) { return { x: c.x, y: c.y, holds: Math.round(c.holds) }; }),
+      hazards: S.hazards.map(function (h) { return { id: h.id, kind: h.kind, x: h.x, y: h.y, warn: !!h.warn, target: h.target ? h.target.id : null }; }),
+      carriers: S.carriers.map(function (c) { return { x: c.x, y: c.y, holds: Math.round(c.holds), own: c.own }; }),
       bait: S.bait.map(function (b) { return { x: b.x, y: b.y }; }) };
   };
   GAME.assets = function () {
-    var out = [], k, d = L();
+    var out = [], k;
     var sp = (DATA.art && DATA.art.sprites) || {};
     for (k in sp) out.push({ kind: 'sprite', id: k, label: sp[k].label || k, svg: sp[k].svg, draw: sp[k].draw });
-    d.order.forEach(function (id) { out.push({ kind: 'level', id: id, label: d.levels[id].name || id, data: d.levels[id] }); });
-    var ln = (DATA.story && (DATA.story.lines || DATA.story)) || {};
-    for (k in ln) { var t = (ln[k] && ln[k].text) || ln[k]; if (Array.isArray(t)) t = t.join(' / '); if (typeof t === 'string') out.push({ kind: 'line', id: k, label: k, text: t }); }
+    out.push({ kind: 'level', id: 'round', label: say('bank', null, 'Fort Nocks'), data: DATA.levels || null });
+    var ln = (DATA.story && DATA.story.lines) || {};
+    for (k in ln) { var t = ln[k]; if (Array.isArray(t)) t = t.join(' / '); if (typeof t === 'string') out.push({ kind: 'line', id: k, label: k, text: t }); }
     [['sound', DATA.sound], ['music', DATA.music]].forEach(function (p) {
       var tb = (p[1] && (p[1].sounds || p[1])) || {};
       for (var id in tb) out.push({ kind: p[0], id: id, label: (tb[id] && tb[id].label) || id,
@@ -308,11 +468,11 @@
     });
     return out;
   };
-  GAME._S = S; GAME._rule = rule; GAME._line = line; GAME._menu = menu;
+  // hooks for pairing (same file, later section) and for tests
+  GAME.play = play; GAME.menu = menu; GAME._S = S; GAME._gift = gift; GAME._launch = launch; GAME._say = say; GAME._num = num; GAME._toast = toast; GAME._end = end;
 
   // ---------- go
   resize();
-  var go = new URLSearchParams(location.search).get('goto');
-  if (go) play('ghost', go); else menu();
+  if (new URLSearchParams(location.search).get('goto')) play('ghost'); else menu();
   requestAnimationFrame(frame);
 })();
