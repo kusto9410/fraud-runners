@@ -4,22 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#12141c">
-<title>Game</title>
+<title>Fraud Runners</title>
 <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <div class="row"><span id="goal">Collect</span><span id="num">0 / 0</span></div>
-  <div class="bar"><i id="qbar"></i></div>
-  <div class="row small"><span id="xlabel">Heat</span><div class="bar thin"><i id="xbar"></i></div></div>
+  <div class="row"><span id="youname">You</span><span id="clock">60</span><span id="rivname">Rival</span></div>
+  <div class="row"><div class="bar"><i id="qbar"></i><b id="num">$0</b></div><div class="bar rv"><i id="rbar"></i><b id="rnum">$0</b></div></div>
+  <div class="row small"><span id="xlabel">Suspicion</span><div class="bar thin"><i id="xbar"></i></div></div>
 </div>
 <div id="tip"></div>
+<div id="menu">
+  <h1 id="title">Fraud Runners</h1>
+  <p id="reason"></p>
+  <button id="bstart" type="button">Start a game</button>
+  <button id="bjoin" type="button">Join a game</button>
+  <button id="bghost" type="button">Practise against a ghost</button>
+  <p id="menumsg"></p>
+</div>
 <div id="end" hidden>
   <h1 id="endtitle"></h1>
   <p id="endline"></p>
   <div id="endnet"></div>
-  <button id="endbtn" type="button">Play</button>
+  <button id="endbtn" type="button">Go again</button>
+  <button id="endmenu" type="button" class="ghost">Menu</button>
 </div>
 <script src="js/levels.js" onerror="void 0"></script>
 <script src="js/art.js" onerror="void 0"></script>
