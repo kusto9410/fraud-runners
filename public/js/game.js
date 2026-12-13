@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e12' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e13' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -101,7 +101,7 @@
     if (!demo) { sfx('start'); toast(say('coach_hop', null, 'Tap an account to drain it.'), 3.2); }
   }
   function menu() {
-    S.mode = 'ghost'; S.swap = false; start(true);
+    $('pair').hidden = true; S.mode = 'ghost'; S.swap = false; start(true);
     $('title').textContent = say('title', null, 'Fraud Runners');
     $('premise').textContent = say('goal', { secs: num('round.secs', 60) }, 'Steal more than your rival.'); $('reason').textContent = say('reason');
     $('bstart').textContent = say('btn_start', null, 'Start a game'); $('bjoin').textContent = say('btn_join', null, 'Join a game');
