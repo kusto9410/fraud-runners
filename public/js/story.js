@@ -18,6 +18,7 @@ DATA.story = {
     // ---- pairing ----------------------------------------------------------
     pair_code: 'Your game number',
     pair_show: 'Tell your rival this number.',
+    pair_how: 'They tap Join a game and type it.',
     pair_enter: 'Type your rival\'s game number',
     pair_go: 'Join',
     pair_wait: 'Waiting for your rival...',
