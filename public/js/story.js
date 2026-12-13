@@ -58,10 +58,12 @@ DATA.story = {
     coach_vault: 'The Vault pays most.',
     coach_suspicion: 'Draining raises Suspicion. Move on.',
     coach_terms: 'Wait on Terms. Suspicion drops.',
-    coach_captcha: 'Security check coming. Hop away.',
-    coach_otp: 'Code check. Leave that account.',
+    coach_captcha: 'Checkbox flashing. Leave that account.',
+    coach_otp: 'Code shaking. Hop away.',
     coach_bag: 'Tap the bag before it gets away!',
-    coach_tip: 'Tap Cashback. Security chases it.',
+    coach_tip: 'Tap Cashback. Your rival gets a checkbox.',
+    coach_gift: 'Rival lost a bag. Tap it!',
+    coach_shared: 'Same account as your rival. Half pay.',
 
     // ---- toasts, three words at most ----------------------------------------
     hit_captcha: ['I\'m not a robot.', 'Are you human?', 'Select all crooks.'],
@@ -71,7 +73,9 @@ DATA.story = {
     bag_saved: ['Reversal cancelled.', 'Funds recovered.'],
     bag_lost: ['Sent to rival.', 'Transfer complete.'],
     bag_gift: ['Incoming transfer.', 'Rival\'s loss credited.'],
-    tip_used: ['Cashback claimed.', 'Security is busy.'],
+    tip_used: ['Checkbox sent to rival.', 'Rival is being verified.'],
+    tip_incoming: ['Rival sent a checkbox.', 'Courtesy of your rival.'],
+    shared: 'Shared: half pay',
     drained: 'Balance: nil',
     lead_you: 'You lead',
     lead_rival: 'Rival leads',
@@ -89,6 +93,8 @@ DATA.story = {
     // ---- end of round: the prince's emails. In order: pass { round: n }
     // (rounds played, from 1) and each round reads sloppier; the last repeats.
     // Without round, say() picks one at random.
+    crowd: 'This room has drained',
+    crowd_goal: '{total} of {goal}',
     email_from: 'From: His Serene Highness',
     line_win: [
       'Dear Esteemed Nephew, you are my heir.',
