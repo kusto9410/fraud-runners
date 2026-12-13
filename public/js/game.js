@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e6' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e7' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -87,13 +87,13 @@
     S.shelters = S.spots.filter(function (o) { return o.kind === 'shelter'; });
     S.baitSpots = S.spots.filter(function (o) { return o.kind === 'bait'; });
     S.hazards = []; S.carriers = []; S.bait = []; S.fx = [];
-    var a = S.actor, st = (DATA.levels && DATA.levels.start) || { x: 0.5, y: 0.8 }, p = px(st), r = S.rival, q = px({ x: st.x, y: 0.02 });
+    var a = S.actor, st = (DATA.levels && DATA.levels.start) || { x: 0.5, y: 0.8 }, p = px(st), r = S.rival, q = px({ x: 0.5, y: 0.2 });
     a.x = a.tx = p.x; a.y = a.ty = p.y; a.air = false; a.rest = 0;
     r.x = r.tx = q.x; r.y = r.ty = q.y; r.air = false; r.rest = 0; r.stash = 0; r.think = 1.2; r.on = null;
     r.ghost = S.mode !== 'pair'; r.connected = !r.ghost;
     S.demo = demo ? 4 : 0; S.phase = demo ? 'intro' : 'play';
     $('end').hidden = true; $('pair').hidden = true; $('menu').hidden = !demo; tint();
-    $('youname').textContent = S.myName || say('you', null, 'You');
+    $('youname').textContent = say('you', null, 'You') + (S.myName ? ' · ' + S.myName : '');
     $('rivname').textContent = r.ghost ? say('ghost', null, 'Ghost') : (S.rivalName || say('rival', null, 'Rival'));
     $('xlabel').textContent = say('suspicion', null, 'Suspicion');
     $('goal').textContent = say('goal', { secs: num('round.secs', 60) }, 'Steal more than your rival.');
@@ -329,8 +329,8 @@
     var goal = num('crowdGoal', 0);
     $('endnet').textContent = out.join('\n');
     if (goal && typeof b.crowd === 'number') {
-      var mine = Math.round(S.stash);
-      $('crowdline').textContent = say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'All players: ' + money(b.crowd) + ' of ' + money(goal)) + (mine > 0 ? '  (+' + money(mine) + ' ' + say('you', null, 'You').toLowerCase() + ')' : '');
+      var mine = Math.round(S.stash), full; b.crowd = Math.max(b.crowd, mine); full = b.crowd >= goal;
+      $('crowdline').textContent = full && (say('crowd_emptied') || say('emptied')) ? (say('crowd_emptied') || say('emptied')) : say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'All players: ' + money(b.crowd) + ' of ' + money(goal)) + (mine > 0 ? '  (+' + money(mine) + ' ' + say('you', null, 'You').toLowerCase() + ')' : '');
       $('crowdfill').style.width = Math.max(2, Math.min(100, b.crowd / goal * 100)) + '%'; $('crowd').hidden = false;
     }
   }
