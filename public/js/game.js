@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e5' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e7' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -87,13 +87,13 @@
     S.shelters = S.spots.filter(function (o) { return o.kind === 'shelter'; });
     S.baitSpots = S.spots.filter(function (o) { return o.kind === 'bait'; });
     S.hazards = []; S.carriers = []; S.bait = []; S.fx = [];
-    var a = S.actor, st = (DATA.levels && DATA.levels.start) || { x: 0.5, y: 0.8 }, p = px(st), r = S.rival, q = px({ x: st.x, y: 0.02 });
+    var a = S.actor, st = (DATA.levels && DATA.levels.start) || { x: 0.5, y: 0.8 }, p = px(st), r = S.rival, q = px({ x: 0.5, y: 0.2 });
     a.x = a.tx = p.x; a.y = a.ty = p.y; a.air = false; a.rest = 0;
     r.x = r.tx = q.x; r.y = r.ty = q.y; r.air = false; r.rest = 0; r.stash = 0; r.think = 1.2; r.on = null;
     r.ghost = S.mode !== 'pair'; r.connected = !r.ghost;
     S.demo = demo ? 4 : 0; S.phase = demo ? 'intro' : 'play';
     $('end').hidden = true; $('pair').hidden = true; $('menu').hidden = !demo; tint();
-    $('youname').textContent = S.myName || say('you', null, 'You');
+    $('youname').textContent = say('you', null, 'You') + (S.myName ? ' · ' + S.myName : '');
     $('rivname').textContent = r.ghost ? say('ghost', null, 'Ghost') : (S.rivalName || say('rival', null, 'Rival'));
     $('xlabel').textContent = say('suspicion', null, 'Suspicion');
     $('goal').textContent = say('goal', { secs: num('round.secs', 60) }, 'Steal more than your rival.');
@@ -107,7 +107,7 @@
     $('bstart').textContent = say('btn_start', null, 'Start a game'); $('bjoin').textContent = say('btn_join', null, 'Join a game');
     $('bghost').textContent = say('btn_ghost', null, 'Practise against a ghost');
   }
-  function play(mode) { S.mode = mode || 'ghost'; if (S.mode !== 'pair') { S.swap = false; S.myName = S.soloName = S.soloName || nameFor(Math.floor(Math.random() * 1e6), 1); } start(false); }
+  function play(mode) { S.mode = mode || 'ghost'; if (S.mode !== 'pair') { S.swap = false; S.myName = S.serverName || ''; } start(false); }
   function hop(m, x, y) { m.tx = Math.max(24, Math.min(W - 24, x)); m.ty = Math.max(TOP + 10, Math.min(H - 24, y)); m.air = true; }
   function move(m) {
     if (m.air) {
@@ -302,7 +302,7 @@
     S.phase = diff > 0 ? 'won' : 'over'; S.result = res;
     $('endtitle').textContent = say('end_' + res, { margin: m }, res === 'win' ? 'You win by ' + m : res === 'lose' ? 'You lose by ' + m : 'Draw');
     $('endline').textContent = say('end_you', { loot: money(mine) }, 'You ' + money(mine)) + '  ·  ' + say('end_rival', { rivalLoot: money(r.stash) }, 'Rival ' + money(r.stash));
-    var who = res === 'win' ? S.myName : res === 'lose' && !r.ghost ? S.rivalName : '';
+    var who = S.mode !== 'pair' ? '' : res === 'win' ? S.myName : res === 'lose' ? S.rivalName : '';
     var mail = say('line_' + res, { round: rounds }), from = say('email_from');
     $('endmail').textContent = (who ? who + '. ' : '') + (mail ? (from ? from + ' ' : '') + mail : '');
     $('endbtn').textContent = say('again', null, 'Go again'); $('endmenu').textContent = say('menu', null, 'Menu');
@@ -312,7 +312,7 @@
     rounds++; S.hazards = []; S.carriers = []; S.bait = []; S.closing = null;
     var res = showEnd(), mine = Math.round(S.stash); sfx(res);
     try { if (GAME.report) GAME.report(record(res === 'win' ? 'clear' : res === 'lose' ? 'lost:rival' : 'draw')); } catch (e) {}
-    $('endnet').textContent = ''; $('end').hidden = false; toast('');
+    $('endnet').textContent = ''; $('crowd').hidden = true; $('end').hidden = false; toast('');
     endAt = performance.now();
     var N = GAME.NET;
     if (N && N.scores) {
@@ -323,11 +323,16 @@
   function showNet(b) {
     if (!b || S.phase === 'play' || S.phase === 'intro') return;
     var out = [];
+    if (b.me && b.me.name) S.serverName = b.me.name;
     if (b.place && b.of > 1) out.push(say('rank', { rank: b.place, of: b.of }, 'You are #' + b.place + ' of ' + b.of) + (b.me && b.me.name ? '\n' + b.me.name : ''));
     if (b.top && b.top.length) out.push(b.top.slice(0, 5).map(function (r, i) { return (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.loot != null ? r.loot : r.score); }).join('\n'));
     var goal = num('crowdGoal', 0);
-    if (goal && typeof b.crowd === 'number') out.push(say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'Room: ' + money(b.crowd) + ' / ' + money(goal)));
     $('endnet').textContent = out.join('\n');
+    if (goal && typeof b.crowd === 'number') {
+      var mine = Math.round(S.stash), full; b.crowd = Math.max(b.crowd, mine); full = b.crowd >= goal;
+      $('crowdline').textContent = full && (say('crowd_emptied') || say('emptied')) ? (say('crowd_emptied') || say('emptied')) : say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'All players: ' + money(b.crowd) + ' of ' + money(goal)) + (mine > 0 ? '  (+' + money(mine) + ' ' + say('you', null, 'You').toLowerCase() + ')' : '');
+      $('crowdfill').style.width = Math.max(2, Math.min(100, b.crowd / goal * 100)) + '%'; $('crowd').hidden = false;
+    }
   }
 
   // ---------- pairing: each phone runs its own board; only loot, hop target and two counters cross
