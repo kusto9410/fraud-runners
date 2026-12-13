@@ -37,19 +37,16 @@ DATA.story = {
     loot: 'Loot',
     suspicion: 'Suspicion',
     time: 'Time',
-    chequing: 'Chequing',
-    savings: 'Savings',
-    vault: 'Vault',
+    chequing: 'Chequing (mostly fees)',
+    savings: 'Savings (since 2019)',
+    vault: 'Vault (do not tap)',
     terms: 'Terms & Conditions',
     tip: 'Cashback 0.1%',
     captcha: 'I\'m not a robot',
     otp: 'Enter code',
     bag: 'Reversing…',
     empty: 'Balance: nil',
-    // the small grey line under each card's name: the jokes live here
-    chequing_note: 'mostly fees',
-    savings_note: 'untouched since 2019',
-    vault_note: 'do not tap',
+    // optional small grey line under these two cards
     terms_note: 'last read: never',
     tip_note: 'limited time',
 
