@@ -28,7 +28,11 @@ async function type(B, code, fails, padOpen) {
   if (!padOpen) await B.page.locator('#bjoin').tap({ timeout: 3000 }).catch(e => fails.push('B: cannot tap #bjoin'));
   for (const d of code) await B.page.locator('#pad button', { hasText: new RegExp('^\\s*' + d + '\\s*$') }).first().tap({ timeout: 3000 }).catch(e => fails.push('B: no pad button ' + d));
 }
-const inPair = st => st && st.phase === 'play' && st.mode === 'pair' && st.rival && st.rival.connected === true && st.rival.ghost === false;
+const inPair = st => st && st.phase === 'play' && st.mode === 'pair' && ((st.partner && st.partner.connected !== false) || (st.rival && st.rival.connected === true && st.rival.ghost === false));
+// co-op readers: tolerate either naming
+const aiOf = st => (st.ai && typeof st.ai.stash === 'number' ? st.ai.stash : typeof st.ai === 'number' ? st.ai : st.rival ? st.rival.stash : null);
+const mateOf = st => (st.partner && typeof st.partner.stash === 'number' ? st.partner.stash : typeof st.crew === 'number' ? st.crew - st.stash : null);
+const crewOf = st => (typeof st.crew === 'number' ? st.crew : mateOf(st) == null ? null : st.stash + mateOf(st));
 
 (async () => {
   const what = process.argv[3] || 'pair', want = process.argv[4], fails = [], t0 = Date.now(), info = {};
@@ -129,6 +133,38 @@ const inPair = st => st && st.phase === 'play' && st.mode === 'pair' && st.rival
         const cap = await until(async () => { const st = await state(B.page); return st && (st.hazards || []).find(h => h.kind === 'captcha'); }, 6000, 80);
         info.captchaOnBMs = cap ? Date.now() - t : null; info.tipLine = (await A.page.evaluate(() => document.body.innerText).catch(() => '')).split('\n').filter(l => /tip/i.test(l)).slice(0, 2);
         if (!cap) fails.push("A took the tip but no captcha reached B within 6s");
+      }
+    }
+    if (ok && (what === 'crew' || what === 'crewend')) {
+      const a0 = await state(A.page); info.fields = Object.keys(a0).filter(k => /partner|ai|crew|rival|mode|result/.test(k));
+      if (mateOf(a0) == null) fails.push('state() has no partner loot (partner.stash or crew)');
+      if (aiOf(a0) == null) fails.push('state() has no AI loot (ai.stash or rival.stash)');
+      await drain(A.page, 'chequing'); await drain(B.page, 'savings'); await wait(A.page, 4000);
+      const snap = async () => { const [a, c] = await Promise.all([state(A.page), state(B.page)]); return { a, c, row: { Aown: a.stash, BseesA: mateOf(c), Bown: c.stash, AseesB: mateOf(a), crewA: crewOf(a), crewB: crewOf(c), aiA: Math.round(aiOf(a)), aiB: Math.round(aiOf(c)) } }; };
+      let m = await snap(); info.mid = m.row;
+      if (Math.abs(m.row.crewA - m.row.crewB) > 200) fails.push('crew total differs between phones mid-round: ' + m.row.crewA + ' vs ' + m.row.crewB);
+      if (Math.abs(m.row.aiA - m.row.aiB) > 60) fails.push('AI loot differs between phones mid-round: ' + m.row.aiA + ' vs ' + m.row.aiB);
+      if (!(m.row.crewA > 0)) fails.push('crew earned nothing in 4s');
+      if (what === 'crew') {
+        // tip: A takes it, the AI's loot must drop on BOTH phones (it otherwise only rises)
+        const bait = await until(async () => { const st = await state(A.page); if (!st || st.phase !== 'play') return 'end'; const t = (st.bait || [])[0]; return t && t; }, 25000, 80);
+        if (!bait || bait === 'end') fails.push('no tip card appeared on A in 25s'); else {
+          const before = (await snap()).row; await A.page.touchscreen.tap(bait.x, bait.y).catch(() => {}); await wait(A.page, 1500); const after = (await snap()).row;
+          info.tip = { aiA: [before.aiA, after.aiA], aiB: [before.aiB, after.aiB] };
+          if (!(after.aiA < before.aiA)) fails.push(`tip did not lower the AI on A (${before.aiA} -> ${after.aiA})`);
+          if (!(after.aiB < before.aiB)) fails.push(`tip did not lower the AI on B, the partner's phone (${before.aiB} -> ${after.aiB})`);
+          const hz = ((await state(B.page)).hazards || []).length; info.hazardsOnPartnerAfterTip = hz;
+        }
+      } else {
+        const ended = await until(async () => { const a = await state(A.page), c = await state(B.page); return a && c && a.phase !== 'play' && c.phase !== 'play' && { a, c }; }, 80000, 500);
+        if (!ended) fails.push('round did not end on both phones in 80s'); else {
+          const a = ended.a, c = ended.c; info.end = { A: a.phase, B: c.phase, crewA: crewOf(a), crewB: crewOf(c), aiA: Math.round(aiOf(a)), aiB: Math.round(aiOf(c)) };
+          if (a.phase !== c.phase) fails.push('the two phones show different results: A ' + a.phase + ', B ' + c.phase);
+          if (Math.abs(info.end.crewA - info.end.crewB) > 150) fails.push('final crew total differs: ' + info.end.crewA + ' vs ' + info.end.crewB);
+          if (Math.abs(info.end.aiA - info.end.aiB) > 5) fails.push('final AI loot differs: ' + info.end.aiA + ' vs ' + info.end.aiB);
+          if ((a.phase === 'won') !== (info.end.crewA > info.end.aiA)) fails.push(`result ${a.phase} does not match crew ${info.end.crewA} vs AI ${info.end.aiA}`);
+          info.endText = (await A.page.locator('#end').innerText().catch(() => '')).split('\n').filter(Boolean).slice(0, 3);
+        }
       }
     }
     if (ok && what === 'again') {
