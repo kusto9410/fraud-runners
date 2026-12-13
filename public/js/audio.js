@@ -11,8 +11,8 @@ window.DATA = window.DATA || {};
   // duck = seconds the music is held down under that effect.
   var MIX = {
     master: 0.9,
-    sfx: 1.0,
-    music: 0.32,
+    sfx: 2.2,
+    music: 0.25,
     duckTo: 0.3,
     ids: {
       drain:   { level: 0.5 },
@@ -35,7 +35,8 @@ window.DATA = window.DATA || {};
 
   // Tracks: file is relative to the page. No file, no download, no sound.
   var TRACKS = {
-    // heist: { label: 'Heist loop (music)', file: 'sound/heist.mp3', loopStart: 0, loopEnd: 0 }
+    // The file holds 0.3 s before the loop and 0.3 s after it; the loop itself is 8 bars.
+    hold: { label: 'Fort Nocks hold music (lobby bossa loop)', file: 'sound/hold.mp3', loopStart: 0.3, loopLen: 17.780 }
   };
 
   var ctx = null, master = null, sfx = null, music = null, inputs = {};
@@ -88,6 +89,27 @@ window.DATA = window.DATA || {};
   // ---- music: fetched only after the first touch; a failure is silent ----
   var buffers = {}, loading = {}, playing = null, playingId = null, wanted = null;
 
+  // Cut the decoded file to exactly one loop, blending its last 30 ms into the
+  // audio that leads up to the loop start, so the repeat has no click.
+  function cutLoop(buf, row) {
+    try {
+      if (!row.loopLen) return buf;
+      var sr = buf.sampleRate, ls = Math.round((row.loopStart || 0) * sr);
+      var len = Math.round(row.loopLen * sr), n = Math.min(Math.round(0.03 * sr), ls);
+      if (ls + len > buf.length) return buf;
+      var out = ctx.createBuffer(buf.numberOfChannels, len, sr);
+      for (var ch = 0; ch < buf.numberOfChannels; ch++) {
+        var a = buf.getChannelData(ch), o = out.getChannelData(ch);
+        for (var i = 0; i < len; i++) o[i] = a[ls + i];
+        for (var k = 0; k < n; k++) {
+          var t = k / n, j = len - n + k;
+          o[j] = o[j] * (1 - t) + a[ls - n + k] * t;
+        }
+      }
+      return out;
+    } catch (e) { return buf; }
+  }
+
   function startTrack(id) {
     try {
       var row = TRACKS[id], buf = buffers[id];
@@ -95,9 +117,8 @@ window.DATA = window.DATA || {};
       stopMusic();
       var src = ctx.createBufferSource();
       src.buffer = buf; src.loop = true;
-      if (row.loopEnd) { src.loopStart = row.loopStart || 0; src.loopEnd = row.loopEnd; }
       src.connect(music);
-      src.start(0, row.loopStart || 0);
+      src.start(0);
       playing = src; playingId = id;
     } catch (e) {}
   }
@@ -120,7 +141,7 @@ window.DATA = window.DATA || {};
       }).then(function (ab) {
         return new Promise(function (ok, no) { ctx.decodeAudioData(ab, ok, no); });
       }).then(function (buf) {
-        buffers[id] = buf;
+        buffers[id] = cutLoop(buf, row);
         if (wanted === id) startTrack(id);
       }).catch(function () { loading[id] = false; });
     } catch (e) {}
