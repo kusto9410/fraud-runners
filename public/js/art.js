@@ -6,7 +6,7 @@
 (function () {
   window.DATA = window.DATA || {};
   var C = { night: '#0B1226', ink: '#060A16', steel: '#1E2A4A', steel2: '#33416B', steel3: '#5A6A9A', gold: '#FFC233', gold2: '#C98A00',
-            coral: '#FF5A4F', teal: '#12B5A6', red: '#FF2D55', red2: '#8F0F2B', cream: '#FFF4DC', violet: '#9B6BFF', muted: '#8A93B8' };
+            coral: '#FF5A4F', teal: '#12B5A6', red: '#FF2D55', red2: '#8F0F2B', cream: '#FFF4DC', violet: '#B85CFF', muted: '#8A93B8' };
   var S = 'stroke="' + C.ink + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
   function svg(body) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' + body + '</svg>'; }
   function line(d, col, w) { return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (w || 3) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
