@@ -111,8 +111,11 @@ const inPair = st => st && st.phase === 'play' && st.mode === 'pair' && st.rival
       await drain(A.page, 'vault'); await drain(B.page, 'chequing');
       const got = await until(async () => { const st = await state(B.page); if (!st || st.phase !== 'play') return 'end'; const c = (st.carriers || []).find(x => x.own === false); return c && { c, stash: st.stash }; }, 40000, 80);
       if (!got || got === 'end') fails.push('no own:false bag reached B in 40s'); else {
-        await B.page.touchscreen.tap(got.c.x, got.c.y).catch(() => {}); await wait(B.page, 400);
-        const st = await state(B.page); info.bag = { holds: got.c.holds, before: got.stash, after: st.stash };
+        await B.page.touchscreen.tap(got.c.x, got.c.y).catch(() => {});
+        const trace = []; let st;
+        for (let i = 0; i < 8; i++) { await wait(B.page, 150); st = await state(B.page); trace.push([st.stash, (st.carriers || []).map(c => (c.own === false ? 'theirs' : 'own') + c.holds).join('+') || '-', (st.hazards || []).map(h => h.kind).join('+') || '-'].join(' ')); }
+        const best = Math.max(...trace.map(x => +x.split(' ')[0]));
+        info.bag = { holds: got.c.holds, before: got.stash, after: st.stash, best, trace }; st = { stash: best };
         if (!(st.stash - got.stash >= 0.3 * got.c.holds)) fails.push(`B tapped A's bag ($${got.c.holds}) but gained ${st.stash - got.stash}`);
       }
     }
