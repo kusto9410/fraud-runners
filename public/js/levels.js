@@ -24,9 +24,9 @@ window.DATA.levels = {
   },
 
   sources: {
-    chequing: { rate: 180, heat: 10 },   // dollars a second; suspicion a second
-    savings:  { rate: 300, heat: 15 },
-    vault:    { rate: 540, heat: 26 }
+    chequing: { rate: 60,  heat: 10 },   // dollars a second; suspicion a second
+    savings:  { rate: 100, heat: 15 },
+    vault:    { rate: 180, heat: 26 }
   },
   contestedShare: 0.5,   // each player's share when both stand on one account
 
@@ -58,8 +58,8 @@ window.DATA.levels = {
 
   hit: {
     share: 0.25,         // share of loot a hit puts in the money bag
-    min: 450,            // a bag holds at least this (or all the loot if less)
-    max: 4500,           // and never more than this: a hit cannot wipe a player out
+    min: 150,            // a bag holds at least this (or all the loot if less)
+    max: 1500,           // and never more than this: a hit cannot wipe a player out
     safe: 1.3            // seconds of safety after a hit
   },
 
@@ -74,11 +74,11 @@ window.DATA.levels = {
     every: 11,           // seconds between tip cards appearing
     first: 8,            // seconds into the round before the first one
     lasts: 3.5,          // seconds a tip card stays
-    bonus: 300           // dollars for grabbing it, as well as the captcha sent
+    bonus: 100           // dollars for grabbing it, as well as the captcha sent
   },
 
   ghost: {
-    rate: 186,           // ghost's average dollars a second
+    rate: 62,            // ghost's average dollars a second
     wobble: 0.35,        // how much its rate swings up and down
     hitEvery: 13,        // seconds between the ghost losing a bag to the player's screen
     hitLoss: 0.22,       // share of its loot the ghost loses then
