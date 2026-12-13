@@ -13,7 +13,9 @@
 //
 //   NET.scores(opt)    -> Promise board or null; never rejects. Hide the board, bar and name when null.
 //                         { players, plays, total, crowd, top: [{ name, score, loot }], all, me: { name }, place, of,
-//                           goal, emptied, bank, inBank }  goal = DATA.levels.crowdGoal; emptied = banks emptied so far;
+//                           goal, emptied, bank, inBank, humans, ai, lead, aiBest, aiRow }
+//                           humans / ai = everything the players / the AI have stolen in all sessions (builds e16 on);
+//                           lead = humans - ai; aiRow = { name, loot, ai: true }, the AI's best round, for the top list  goal = DATA.levels.crowdGoal; emptied = banks emptied so far;
 //                           bank = emptied + 1; inBank = crowd % goal (progress in the bank being drained now)
 //                         scores() asks at most every ten seconds (in play); scores({ fresh: true }) asks now (end screen, once).
 //   NET.submit({ loot })  after a round: remembers my best loot, so `place` is right. Sends nothing (telemetry.js sends the record).
@@ -100,6 +102,10 @@
 
   function dress(b) {
     if (!b || typeof b.players !== 'number' || !Array.isArray(b.all) || !Array.isArray(b.top)) return null;
+    // Humans against the AI, all sessions: the two totals, who leads, and the AI as a row for the top list.
+    b.humans = +b.humans || 0; b.ai = +b.ai || 0; b.aiBest = +b.aiBest || 0;
+    b.lead = b.humans - b.ai;                                   // above 0: the humans are ahead
+    b.aiRow = { name: 'THE AI', score: b.aiBest, loot: b.aiBest, ai: true };   // its best single round
     b.crowd = b.total || 0;
     // The room's bank: when the crowd empties one, the total carries on into the next ("bank no. 2").
     var goal = 0; try { goal = +window.DATA.levels.crowdGoal || 0; } catch (e) {}
