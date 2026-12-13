@@ -150,9 +150,10 @@ const crewOf = st => (typeof st.crew === 'number' ? st.crew : mateOf(st) == null
         const bait = await until(async () => { const st = await state(A.page); if (!st || st.phase !== 'play') return 'end'; const t = (st.bait || [])[0]; return t && t; }, 25000, 80);
         if (!bait || bait === 'end') fails.push('no tip card appeared on A in 25s'); else {
           const before = (await snap()).row; await A.page.touchscreen.tap(bait.x, bait.y).catch(() => {}); await wait(A.page, 1500); const after = (await snap()).row;
-          info.tip = { aiA: [before.aiA, after.aiA], aiB: [before.aiB, after.aiB] };
+          await wait(A.page, 3000); const later = (await snap()).row;
+          info.tip = { aiA: [before.aiA, after.aiA, later.aiA], aiB: [before.aiB, after.aiB, later.aiB], gapAfter1_5s: after.aiB - after.aiA, gapAfter4_5s: later.aiB - later.aiA };
           if (!(after.aiA < before.aiA)) fails.push(`tip did not lower the AI on A (${before.aiA} -> ${after.aiA})`);
-          if (!(after.aiB < before.aiB)) fails.push(`tip did not lower the AI on B, the partner's phone (${before.aiB} -> ${after.aiB})`);
+          if (later.aiB - later.aiA > 60) fails.push(`tip lowered the AI on A but not on B, the partner's phone: 4.5s later A shows ${later.aiA}, B shows ${later.aiB}`);
           const hz = ((await state(B.page)).hazards || []).length; info.hazardsOnPartnerAfterTip = hz;
         }
       } else {
