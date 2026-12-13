@@ -72,6 +72,15 @@ const inPair = st => st && st.phase === 'play' && st.mode === 'pair' && st.rival
     if (!info.padVisible) fails.push('wrong number: number pad is gone');
     if (st && st.phase === 'play' && st.mode === 'pair') fails.push('wrong number started a paired round');
     for (let i = B.errors.length - 1; i >= 0; i--) if (/^404: .*\/join|console: Failed to load resource.*404/.test(B.errors[i])) B.errors.splice(i, 1);   // the 404 itself is the server's answer
+  } else if (what === 'linger') {
+    // A sits on the number screen for 10s (a real rival needs that long to type), then B joins.
+    info.room = await join(A, null, fails);
+    const seen = [];
+    for (let i = 1; i <= 10; i++) { await wait(A.page, 1000); const vis = await A.page.locator('#paircode').isVisible().catch(() => false), menu = await A.page.locator('#menu').isVisible().catch(() => false), st = await state(A.page);
+      seen.push((vis ? 'code' : 'nocode') + (menu ? '+menu' : '') + ':' + (st && st.phase)); if ((!vis || menu) && info.lostAtSec == null) info.lostAtSec = i; }
+    info.screen = seen.filter((x, i) => i === 0 || x !== seen[i - 1]); info.msg = (await text(A.page, '#pairmsg')).trim();
+    if (info.lostAtSec != null) fails.push('number screen gone after ' + info.lostAtSec + 's');
+    else { await type(B, info.room, fails); const ok = await until(async () => inPair(await state(A.page)) && inPair(await state(B.page)), 9000); info.joinedAfter10s = !!ok; if (!ok) fails.push('B could not join after A waited 10s: "' + (await text(B.page, '#pairmsg')) + '"'); }
   } else {
     info.room = await join(A, B, fails);
     const ok = info.room && await until(async () => inPair(await state(A.page)) && inPair(await state(B.page)), 9000);
