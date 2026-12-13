@@ -155,6 +155,16 @@ window.GAME = window.GAME || {};
         tone(c, { type: 'triangle', f0: n[0], f1: n[1], dur: n[2], vol: 0.2, at: at, attack: 0.04 });
       });
     } },
+    emptied: { label: 'Fort Nocks is empty, crowd goal reached (vault jackpot)', gap: 1.5, make: function (c) {
+      tone(c, { f0: 110, f1: 55, dur: 0.3, vol: 0.3 }); // vault door
+      [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) {
+        tone(c, { type: 'triangle', f0: f, dur: i === 5 ? 0.6 : 0.13, vol: 0.18, at: 0.12 + i * 0.08 });
+        tone(c, { type: 'sawtooth', f0: f / 2, dur: i === 5 ? 0.6 : 0.13, vol: 0.06, at: 0.12 + i * 0.08, attack: 0.015 });
+      });
+      for (var i = 0; i < 10; i++) { // coins pouring out
+        tone(c, { f0: 2000 + Math.random() * 1800, dur: 0.06, vol: 0.05, at: 0.6 + i * 0.06, attack: 0.003 });
+      }
+    } },
     draw: { label: 'Dead heat, a draw (two level notes)', gap: 1, make: function (c) {
       tone(c, { type: 'triangle', f0: 587, dur: 0.2, vol: 0.2 });
       tone(c, { type: 'triangle', f0: 587, dur: 0.2, vol: 0.2, at: 0.22 });
