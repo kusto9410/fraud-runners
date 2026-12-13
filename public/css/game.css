@@ -53,3 +53,7 @@ button.ghost{font-size:15px;padding:10px 28px}
 #menu{padding-bottom:calc(54px + env(safe-area-inset-bottom))}
 #youname,#rivname{font-size:11px}
 #endnet{max-width:330px;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#crowd{width:100%;max-width:320px;font-size:12px;font-weight:500}
+#crowd[hidden]{display:none}
+#crowd .bar{margin-top:5px;height:10px;flex:none}
+#crowdfill{background:var(--accent)}
