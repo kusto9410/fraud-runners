@@ -75,3 +75,7 @@ button{background:#FFC233;color:#0B1226}
 #crowdfill{background:#FFC233}
 #endtitle{color:#FFC233}
 #end{background:#0B1226}
+#youname,#rivname{font-size:10px;line-height:1.05;white-space:normal;text-overflow:clip;max-height:22px}
+#hud .row:first-child{align-items:flex-end}
+#tip{padding:0 54px 0 10px;font-size:15px}
+#tip span{max-width:100%}
