@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e16' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e17' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -492,6 +492,7 @@
   }
   function crook(m, id, color, t) {
     var bob = m.air ? -10 : Math.sin(t * 5) * 2;
+    if (m === S.actor && S.jump > 0) { S.jump -= 1 / 60; bob = -Math.sin(S.jump / 0.22 * 3.14) * 18; }
     ctx.fillStyle = '#00000055'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 24, 16, 5, 0, 0, 7); ctx.fill();
     sprite(id, m.x, m.y + bob, 54, color);
   }
@@ -517,7 +518,12 @@
     ctx.clearRect(0, 0, W, H);
     var a = S.actor, t = S.t, i, sh = S.shake > 0 ? S.shake : 0;
     ctx.save(); if (sh) ctx.translate((Math.random() - 0.5) * 28 * sh, (Math.random() - 0.5) * 28 * sh);
-    S.spots.forEach(function (s) { if (s.kind !== 'bait') card(s, t); });
+    S.spots.forEach(function (s) {
+      if (s.kind !== 'bait') { card(s, t); return; }
+      if (S.bait.length) return;   // empty tip slot: a dim dashed outline, so the corner is not bare floor
+      ctx.strokeStyle = C.hair; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]); rr(s.x - 56, s.y - 36, 112, 72, 14); ctx.stroke(); ctx.setLineDash([]);
+      text(say('tip', null, 'Tip'), s.x, s.y - 6, '600 11px system-ui', C.muted); text(say('soon', null, 'soon'), s.x, s.y + 10, '500 10px system-ui', C.muted);
+    });
     S.bait.forEach(function (b) {
       var p = 1 + Math.sin(t * 10) * 0.06; ctx.fillStyle = C.card; ctx.strokeStyle = C.gold; ctx.lineWidth = 3;
       rr(b.x - 56 * p, b.y - 36 * p, 112 * p, 72 * p, 14); ctx.fill(); ctx.stroke();
@@ -594,6 +600,7 @@
     if (bag && (bg <= 44 || (bg < 70 && bg < bd))) { CNT.tapsToBag++; grab(bag); return; }
     if (!best) return;
     if (best.kind === 'source' && !best.open) { toast(say('locked', null, 'Locked') + '. ' + say('locked_hint', null, 'Try another account.'), 1.2); best.jolt = 0.3; }
+    if (!S.actor.air && Math.hypot(S.actor.x - best.x, S.actor.y - best.y - 48) < 3) S.jump = 0.22;   // already there: hop in place
     hop(S.actor, best.x, best.y + 48); CNT.hops++; sfx('hop'); S.hopAt = Math.round(S.t * 1000);
   }
   window.addEventListener('touchstart', tap, { passive: false });
