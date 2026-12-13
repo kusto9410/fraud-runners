@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e18' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e19' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -214,7 +214,7 @@
     move(r); r.think -= DT;
     if (r.think <= 0 && !r.air && S.sources.length) {
       var s = S.sources[Math.floor(Math.random() * S.sources.length)];
-      hop(r, s.x + 28, s.y + 48); r.think = 2.5 + Math.random() * 4;
+      hop(r, s.x + 46, s.y + 40); r.think = 2.5 + Math.random() * 4;
     }
     r.on = null;
   }

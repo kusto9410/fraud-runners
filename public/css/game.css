@@ -91,3 +91,4 @@ button{background:#FFC233;color:#0B1226}
 #crowdfill{background:#FF5A4F;border-right:4px solid #fff;border-radius:0;box-sizing:content-box}
 .bar.rv i{background:#9B6BFF}
 #rivname{color:#9B6BFF}
+#crowd .bar::after{display:none}
