@@ -91,7 +91,7 @@ DATA.story = {
     end_you: 'You took {loot}',
     end_rival: 'They took {rivalLoot}',
     again: 'Go again',
-    menu: 'New rival',
+    menu: 'Back to menu',
 
     // ---- end of round: the prince's emails. In order: pass { round: n }
     // (rounds played, from 1) and each round reads sloppier; the last repeats.
