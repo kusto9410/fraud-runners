@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e20' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e21' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -335,7 +335,8 @@
     var N = GAME.NET;
     if (N && N.scores) {
       try { if (N.submit) N.submit({ loot: mine }); } catch (e) {}
-      try { Promise.resolve(N.scores({ fresh: true })).then(showNet, function () {}); } catch (e) {}
+      var ask = function () { try { Promise.resolve(N.scores({ fresh: true })).then(showNet, function () {}); } catch (e) {} };
+      ask(); clearTimeout(S.again); S.again = setTimeout(function () { if (S.phase === 'won' || S.phase === 'over') ask(); }, 2600);   // again once both phones' records have landed
     }
   }
   function showNet(b) {
@@ -347,16 +348,15 @@
     if (rows.length) out.push(rows.map(function (r, i) { return (b.me && b.me.name && r.name === b.me.name ? '▶ ' : '') + (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.loot != null ? r.loot : r.score); }).join('\n'));
     var goal = num('crowdGoal', 0);
     $('endnet').textContent = out.join('\n');
-    if (typeof b.humans === 'number' && typeof b.ai === 'number') {
-      var mineAll = Math.round(crew()), aiNow = Math.round(aiLoot());
-      var hu = Math.max(b.humans, Math.round(S.stash)), ai = Math.max(b.ai, pair2() ? aiNow / 2 : aiNow);
-      var h0 = Math.max(0, hu - Math.round(S.stash)), a0 = Math.max(0, ai - (pair2() ? aiNow / 2 : aiNow));
-      var share = function (h, a) { return h + a > 0 ? Math.max(3, Math.min(97, h / (h + a) * 100)) : 50; }, lead = hu - ai;
+    // the room's totals come only from the server, so two partners see the same numbers
+    if (typeof b.humans === 'number' && typeof b.ai === 'number' && b.humans + b.ai > 0) {
+      var hu = b.humans, ai = b.ai, lead = hu - ai, sh = Math.max(3, Math.min(97, hu / (hu + ai) * 100));
       $('crowdline').textContent = (say('versus_title') ? say('versus_title') + '\n' : '') + say('versus', { humans: money(hu), ai: money(ai) }, 'Humans ' + money(hu) + ' · The AI ' + money(ai)) +
         '\n' + (lead >= 0 ? say('versus_humans', { lead: money(lead) }, 'Humans lead by ' + money(lead)) : say('versus_ai', { lead: money(-lead) }, 'The AI leads by ' + money(-lead)));
-      var f = $('crowdfill'); f.style.transition = 'none'; f.style.width = share(h0, a0) + '%'; $('crowd').hidden = false;
-      setTimeout(function () { f.style.transition = 'width 1s ease-out'; f.style.width = share(hu, ai) + '%'; }, 60);
-    }
+      var f = $('crowdfill');
+      if ($('crowd').hidden) { f.style.transition = 'none'; f.style.width = '50%'; $('crowd').hidden = false; }
+      setTimeout(function () { f.style.transition = 'width 1s ease-out'; f.style.width = sh + '%'; }, 60);
+    } else $('crowd').hidden = true;
   }
 
   // ---------- pairing: each phone runs its own board; only loot, hop target and two counters cross
