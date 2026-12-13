@@ -105,9 +105,9 @@ DATA.story = {
     // (rounds played, from 1) and each round reads sloppier; the last repeats.
     // Without round, say() picks one at random.
     versus: 'Humans {humans} · The AI {ai}',
-    versus_title: 'Humans vs the AI',
-    versus_humans: 'Humans lead by {lead}',
-    versus_ai: 'The AI leads by {lead}',
+    versus_title: 'All crews today, all rounds:',
+    versus_humans: 'Overall, humans lead by {lead}',
+    versus_ai: 'Overall, the AI leads by {lead}',
     vs_ai: 'vs THE AI',
     board_name: 'On the board you are {name}',
     locked_hint: 'Try another account.',
