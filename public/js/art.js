@@ -88,6 +88,8 @@
       you: C.coral, rival: C.teal, warn: C.amber, warnSoft: C.amberSoft, gold: C.gold, shelter: C.greySoft,
       suspicion: [C.blue, C.amber, C.amber]   // low -> high; never red
     },
-    sprites: sprites
+    sprites: sprites,
+    // one crook shape, any tint: DATA.art.crookSvg(DATA.art.colors.you) or (colors.rival)
+    crookSvg: function (tint) { return crook(tint || C.coral); }
   };
 })();

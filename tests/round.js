@@ -30,7 +30,7 @@ const { site, browser, phone, state, build, practise } = require('./lib');
   await page.waitForTimeout(700);
   const end = await state(page) || {};
   const text = await page.evaluate(() => document.body.innerText).catch(() => '');
-  const again = page.getByText(/again/i).filter({ visible: true }).first();
+  const again = page.locator('button', { hasText: /again/i }).filter({ visible: true }).first();
   const hasAgain = await again.count().catch(() => 0) > 0;
   if (end.phase && end.phase !== 'play') {
     if (!hasAgain) fails.push('end screen has no visible "Go again"');
