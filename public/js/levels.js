@@ -86,7 +86,7 @@ window.DATA.levels = {
     tipEvery: 17         // seconds between the ghost sending the player a captcha
   },
 
-  crowdGoal: 1000000,    // dollars the whole room drains together
+  crowdGoal: 250000,     // dollars the whole room drains together
 
   sync: {
     paired: 500,         // ms between syncs while two real players are in a round
