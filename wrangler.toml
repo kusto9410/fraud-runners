@@ -1,0 +1,9 @@
+name = "fraud-runners"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+
+# Play records. Written by functions/collect.js; read from the pod with `wrangler d1 execute`.
+[[d1_databases]]
+binding = "REPORTS"
+database_name = "fraud-runners-reports"
+database_id = "64c73740-4a23-4a50-b8a6-2926d483c13a"
