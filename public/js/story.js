@@ -8,8 +8,8 @@ DATA.story = {
   lines: {
     // ---- title screen ---------------------------------------------------
     title: 'Fraud Runners',
-    premise: 'One crew. One bank. One AI to beat.',
-    reason: 'The prince has a new favourite: an AI. Out-steal it.',
+    premise: 'Two crooks. One crew. One AI.',
+    reason: 'His Serene Highness also emailed an AI. Out-steal it.',
     goal: 'Out-steal the AI. Together.',
     btn_start: 'Start a crew',
     btn_join: 'Join a crew',
@@ -36,7 +36,7 @@ DATA.story = {
     partner: 'Partner',
     ai_name: 'THE AI',
     rival: 'Partner',
-    ghost: 'The AI',
+    ghost: 'THE AI',
     bank: 'Fort Nocks',
     loot: 'Loot',
     suspicion: 'Suspicion',
@@ -79,7 +79,7 @@ DATA.story = {
     bag_out: 'Tap the bag!',
     bag_tap: 'Tap it!',
     bag_steal: 'Save it!',
-    bag_saved: ['Saved for the crew!', 'Got it back!', 'Crew keeps it!'],
+    bag_saved: ['Saved for the crew!', 'Nice catch!', 'Got it back!'],
     bag_lost: ['Bag got away!', 'Lost that one!'],
     bag_gift: ['Partner dropped a bag!', 'Save that bag!'],
     tip_used: ['AI jammed!', 'Take that, AI!'],
@@ -93,9 +93,9 @@ DATA.story = {
     last_secs: 'Last {n} seconds!',
 
     // ---- end of round: what happened, plainly -------------------------------
-    end_win: 'Crew wins by {margin}',
+    end_win: 'Humans win by {margin}',
     end_lose: 'The AI wins by {margin}',
-    end_draw: 'Dead level with the AI',
+    end_draw: 'Dead level with a machine',
     end_you: 'Crew took {loot}',
     end_rival: 'The AI took {rivalLoot}',
     again: 'Go again',
@@ -114,16 +114,16 @@ DATA.story = {
     crowd_goal: 'Fort Nocks: {total} of {goal} drained',
     email_from: 'His Serene Highness writes:',
     line_win: [
-      'Dear Esteemed Nephews, the machine is dismissed.',
+      'Dear Nephews, you beat the machine. You are my heirs.',
       'Dear Nephews, well stolen. One small fee remains.',
       'dear nefews. machine is sulking. pls send more',
-      'nefews. good. fee agian pls. urgnt',
+      'nefews. beat robot. heirs. send more',
     ],
     line_lose: [
       'Regrettably, the AI is now my heir.',
       'Dear Sirs, the machine sent more. And faster.',
       'ai is heir. it never asks for lunch. try agian',
-      'who is this. i only speak to the ai now',
+      'robot is heir now. it replies faster',
     ],
     line_draw: [
       'Level with a machine. Kindly go again.',
