@@ -1,0 +1,135 @@
+// Every word the player reads. Words only: every number comes from levels.js
+// through {slots}. Engine: DATA.story.say('id', { secs: 60 }) returns one
+// string (random pick when the id holds a list, {slots} filled).
+// A list plus { round: n } gives the nth line in order (last one repeats).
+// Unknown id returns ''. DATA.story.name() returns a generated crook name.
+window.DATA = window.DATA || {};
+DATA.story = {
+  lines: {
+    // ---- title screen ---------------------------------------------------
+    title: 'Fraud Runners',
+    premise: 'Two crooks. One bank. {secs} seconds.',
+    reason: 'His Serene Highness will name ONE heir.',
+    goal: 'Steal more than your rival in {secs} seconds.',
+    btn_start: 'Start a game',
+    btn_join: 'Join a game',
+    btn_ghost: 'Practise against a ghost',
+
+    // ---- pairing ----------------------------------------------------------
+    pair_code: 'Your game number',
+    pair_show: 'Tell your rival this number.',
+    pair_enter: 'Type your rival\'s game number',
+    pair_go: 'Join',
+    pair_wait: 'Waiting for your rival...',
+    pair_found: 'Rival is in. Get ready.',
+    pair_bad: 'No game with that number. Check it and try again.',
+    pair_full: 'That game already has two crooks.',
+    pair_offline: 'Service unavailable. Practise against a ghost instead.',
+    pair_left: 'Rival left. A ghost took over.',
+    back: 'Back',
+    countdown_go: 'Go',
+
+    // ---- labels on screen during play ---------------------------------------
+    you: 'You',
+    rival: 'Rival',
+    ghost: 'Ghost',
+    bank: 'Fort Nocks',
+    loot: 'Loot',
+    suspicion: 'Suspicion',
+    time: 'Time',
+    chequing: 'Chequing',
+    savings: 'Savings',
+    vault: 'Vault',
+    terms: 'Terms & Conditions',
+    tip: 'Cashback 0.1%',
+    captcha: 'I\'m not a robot',
+    otp: 'Enter code',
+    bag: 'Reversing…',
+    empty: 'Balance: nil',
+    // the small grey line under each card's name: the jokes live here
+    chequing_note: 'mostly fees',
+    savings_note: 'untouched since 2019',
+    vault_note: 'do not tap',
+    terms_note: 'last read: never',
+    tip_note: 'limited time',
+
+    // ---- first-round notes: one at a time, when the rule first matters ----
+    coach_hop: 'Tap an account to drain it.',
+    coach_vault: 'The Vault pays most.',
+    coach_suspicion: 'Draining raises Suspicion. Move on.',
+    coach_terms: 'Wait on Terms. Suspicion drops.',
+    coach_captcha: 'Security check coming. Hop away.',
+    coach_otp: 'Code check. Leave that account.',
+    coach_bag: 'Tap the bag before it gets away!',
+    coach_tip: 'Tap Cashback. Security chases it.',
+
+    // ---- toasts, three words at most ----------------------------------------
+    hit_captcha: ['I\'m not a robot.', 'Are you human?', 'Select all crooks.'],
+    hit_otp: ['Code sent. Probably.', 'Code expired.', 'We\'ll wait.'],
+    hit_suspicion: ['Frozen for your protection.', 'Unusual activity noticed.'],
+    bag_out: 'Tap the bag!',
+    bag_saved: ['Reversal cancelled.', 'Funds recovered.'],
+    bag_lost: ['Sent to rival.', 'Transfer complete.'],
+    bag_gift: ['Incoming transfer.', 'Rival\'s loss credited.'],
+    tip_used: ['Cashback claimed.', 'Security is busy.'],
+    drained: 'Balance: nil',
+    lead_you: 'You lead',
+    lead_rival: 'Rival leads',
+    last_secs: 'Last {n} seconds!',
+
+    // ---- end of round: what happened, plainly -------------------------------
+    end_win: 'You win by {margin}',
+    end_lose: 'Rival wins by {margin}',
+    end_draw: 'Dead level',
+    end_you: 'You took {loot}',
+    end_rival: 'Rival took {rivalLoot}',
+    again: 'Go again',
+    menu: 'New rival',
+
+    // ---- end of round: the prince's emails. In order: pass { round: n }
+    // (rounds played, from 1) and each round reads sloppier; the last repeats.
+    // Without round, say() picks one at random.
+    email_from: 'From: His Serene Highness',
+    line_win: [
+      'Dear Esteemed Nephew, you are my heir.',
+      'Dear Nephew, still my heir. One small fee remains.',
+      'dear nefew. u are heir. pls send more',
+      'nefew. heir. fee agian pls. urgnt',
+    ],
+    line_lose: [
+      'Regrettably, the other one is my heir.',
+      'Dear Sir or Nephew, the other one sent more.',
+      'not heir. other one is heir. try agian',
+      'who is this. send mony',
+    ],
+    line_draw: [
+      'I cannot name two heirs. Kindly go again.',
+      'Still equal. One of you send more.',
+      'same agian. 1 heir only. pls',
+    ],
+  },
+
+  // ---- generated crook names: one from each list ----------------------------
+  names: {
+    rank: ['Acting', 'Interim', 'Deputy', 'Junior', 'Assistant', 'Regional', 'Associate', 'Temp'],
+    condition: ['Petty', 'Dormant', 'Overdrawn', 'Unverified', 'Pending', 'Itemised', 'Contactless', 'Rounded-Up'],
+    relation: ['Nephew', 'Cousin', 'Heir', 'Signatory', 'Beneficiary', 'Godson', 'In-Law', 'Ward'],
+  },
+
+  say: function (id, slots) {
+    var v = this.lines[id];
+    if (v == null) return '';
+    if (Array.isArray(v)) {
+      var r = slots && slots.round;
+      v = r >= 1 ? v[Math.min(Math.floor(r), v.length) - 1] : v[Math.floor(Math.random() * v.length)];
+    }
+    return String(v).replace(/\{(\w+)\}/g, function (m, k) {
+      return slots && slots[k] != null ? slots[k] : m;
+    });
+  },
+
+  name: function () {
+    var n = this.names, pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+    return pick(n.rank) + ' ' + pick(n.condition) + ' ' + pick(n.relation);
+  },
+};
