@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#F4F2EC">
+<meta name="theme-color" content="#0B1226">
 <title>Fraud Runners</title>
 <link rel="stylesheet" href="css/game.css">
 </head>
@@ -31,15 +31,15 @@
   <p id="endline"></p>
   <p id="endmail"></p>
   <div id="endnet"></div>
+  <div id="crowd" hidden><div id="crowdline"></div><div class="bar thin"><i id="crowdfill"></i></div></div>
   <button id="endbtn" type="button">Go again</button>
   <button id="endmenu" type="button" class="ghost">Menu</button>
 </div>
 <div id="pair" hidden>
   <h1 id="pairtitle"></h1>
   <div id="paircode"></div>
-  <input id="pairin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" hidden>
+  <div id="pad" hidden></div>
   <p id="pairmsg"></p>
-  <button id="pairgo" type="button" hidden>Join</button>
   <button id="pairback" type="button" class="ghost">Back</button>
 </div>
 <script src="js/levels.js" onerror="void 0"></script>

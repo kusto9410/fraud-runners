@@ -8,17 +8,17 @@
 // - total every player's score from every finished run, added up: the crowd's progress toward a shared goal
 // - me    the name this page load will appear under, when the page passes its run id
 //
-// Nobody types a name. A name is made here from the run id, out of two fixed word lists, so nothing a
+// Nobody types a name. A name is made here from the run id, out of three fixed word lists, so nothing a
 // player writes can reach the screen, and the run id itself is never sent to anyone else.
 // The answer is remembered for a few seconds, so fifty phones asking at once cost one database read.
 
-const ADJ = ['Sneaky', 'Sleepy', 'Brave', 'Hungry', 'Lucky', 'Quiet', 'Speedy', 'Clever', 'Jolly', 'Fuzzy', 'Daring', 'Gentle', 'Mighty', 'Nimble', 'Proud', 'Rowdy',
-  'Shy', 'Sunny', 'Swift', 'Tidy', 'Witty', 'Zesty', 'Bold', 'Calm', 'Eager', 'Fancy', 'Giddy', 'Humble', 'Keen', 'Merry', 'Plucky', 'Snappy'];
-const NOUN = ['Otter', 'Badger', 'Heron', 'Moth', 'Lynx', 'Newt', 'Robin', 'Stoat', 'Tapir', 'Vole', 'Wren', 'Yak', 'Bison', 'Crane', 'Finch', 'Gecko',
-  'Hare', 'Ibis', 'Koala', 'Lemur', 'Mole', 'Panda', 'Quail', 'Raven', 'Seal', 'Toad', 'Walrus', 'Zebra', 'Beetle', 'Marten', 'Puffin', 'Shrew'];
+// Fort Nocks crook names, the same three fixed lists as DATA.story.names: "Acting Overdrawn Nephew 42".
+const RANK = ['Acting', 'Interim', 'Deputy', 'Junior', 'Assistant', 'Regional', 'Associate', 'Temp'];
+const CONDITION = ['Petty', 'Dormant', 'Overdrawn', 'Unverified', 'Pending', 'Itemised', 'Contactless', 'Rounded-Up'];
+const RELATION = ['Nephew', 'Cousin', 'Heir', 'Signatory', 'Beneficiary', 'Godson', 'In-Law', 'Ward'];
 
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-const nameFor = run => { const h = hash(String(run)); return ADJ[h % ADJ.length] + ' ' + NOUN[(h >>> 5) % NOUN.length] + ' ' + ((h >>> 10) % 90 + 10); };
+const nameFor = run => { const h = hash(String(run)); return RANK[h % 8] + ' ' + CONDITION[(h >>> 7) % 8] + ' ' + RELATION[(h >>> 13) % 8] + ' ' + ((h >>> 19) % 90 + 10); };
 
 const KEEP_MS = 4000;
 const memo = new Map();            // build -> { at, board }; lives as long as this copy of the function does

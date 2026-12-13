@@ -1,6 +1,7 @@
 // Rules table for Fraud Runners. Owner: game lead. Every tunable number lives here.
 window.DATA = window.DATA || {};
 window.DATA.levels = {
+  rev: 'r5',             // bump on every rules change; the engine appends it to GAME.BUILD
   round: {
     secs: 60,          // length of one round
     hardCap: 75,       // the round is force-ended here whatever happens
@@ -40,23 +41,23 @@ window.DATA.levels = {
 
   hazards: {
     quiet: 2.5,          // seconds after the player's first dollar before any hazard
-    gapCalm: 3.4,        // seconds between hazards at suspicion 0
-    gapHot: 1.1,         // seconds between hazards at suspicion 100
+    gapCalm: 3.8,        // seconds between hazards at suspicion 0
+    gapHot: 1.6,         // seconds between hazards at suspicion 100
     lateBoost: 0.25,     // gaps are this much shorter in the last 20 seconds
     captcha: {
       walkSpeed: 0.55,   // board-widths a second, walking to the player's account
-      warn: 0.7,         // seconds it flashes on arrival before it can hurt
+      warn: 1.0,         // seconds it flashes on arrival before it can hurt
       lock: 4            // seconds the account stays locked afterwards
     },
     otp: {
-      warn: 0.6,         // seconds it shakes before the dash
+      warn: 0.9,         // seconds it shakes before the dash
       dashSpeed: 3.2,    // board-widths a second, straight through where the crook stood
       reach: 0.09        // hit if it passes within this fraction of board width
     }
   },
 
   hit: {
-    share: 0.30,         // share of loot a hit puts in the money bag
+    share: 0.25,         // share of loot a hit puts in the money bag
     min: 150,            // a bag holds at least this (or all the loot if less)
     max: 1500,           // and never more than this: a hit cannot wipe a player out
     safe: 1.3            // seconds of safety after a hit
@@ -85,7 +86,7 @@ window.DATA.levels = {
     tipEvery: 17         // seconds between the ghost sending the player a captcha
   },
 
-  crowdGoal: 1000000,    // dollars the whole room drains together
+  crowdGoal: 250000,     // dollars the whole room drains together
 
   sync: {
     paired: 500,         // ms between syncs while two real players are in a round

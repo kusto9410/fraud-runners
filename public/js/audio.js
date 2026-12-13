@@ -12,14 +12,14 @@ window.DATA = window.DATA || {};
   var MIX = {
     master: 0.9,
     sfx: 2.2,
-    music: 0.25,
+    music: 0.34,
     duckTo: 0.3,
     ids: {
       drain:   { level: 0.5 },
       hop:     { level: 0.65 },
       tick:    { level: 0.8 },
       tip:     { level: 0.85 },
-      start:   { level: 0.9,  duck: 0.5 },
+      start:   { level: 0.7,  duck: 0.5 },
       warn:    { level: 0.9 },
       warnCaptcha: { level: 0.9 },
       warnOtp: { level: 0.9 },
@@ -27,6 +27,7 @@ window.DATA = window.DATA || {};
       tackle:  { level: 1.0,  duck: 0.4 },
       hit:     { level: 0.9, duck: 0.6 },
       escaped: { level: 1.0,  duck: 0.7 },
+      emptied: { level: 1.25, duck: 1.8 },
       draw:    { level: 1.15, duck: 1.4 },
       win:     { level: 1.25, duck: 1.8 },
       lose:    { level: 1.5, duck: 1.8 }
@@ -36,7 +37,7 @@ window.DATA = window.DATA || {};
   // Tracks: file is relative to the page. No file, no download, no sound.
   var TRACKS = {
     // The file holds 0.3 s before the loop and 0.3 s after it; the loop itself is 8 bars.
-    hold: { label: 'Fort Nocks hold music (lobby bossa loop)', file: 'sound/hold.mp3', loopStart: 0.3, loopLen: 17.780 }
+    heist: { label: 'Fort Nocks heist caper (pizzicato loop)', file: 'sound/heist.mp3', loopStart: 0.3, loopLen: 16.001 }
   };
 
   var ctx = null, master = null, sfx = null, music = null, inputs = {};
