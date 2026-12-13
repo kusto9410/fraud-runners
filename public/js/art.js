@@ -6,7 +6,7 @@
 (function () {
   window.DATA = window.DATA || {};
   var C = { night: '#0B1226', ink: '#060A16', steel: '#1E2A4A', steel2: '#33416B', steel3: '#5A6A9A', gold: '#FFC233', gold2: '#C98A00',
-            coral: '#FF5A4F', teal: '#12B5A6', red: '#FF2D55', red2: '#8F0F2B', cream: '#FFF4DC', muted: '#8A93B8' };
+            coral: '#FF5A4F', teal: '#12B5A6', red: '#FF2D55', red2: '#8F0F2B', cream: '#FFF4DC', violet: '#B85CFF', muted: '#8A93B8' };
   var S = 'stroke="' + C.ink + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
   function svg(body) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' + body + '</svg>'; }
   function line(d, col, w) { return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (w || 3) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
@@ -18,16 +18,16 @@
     var hawk = 'M17 19l1-11 6 6 3-10 5 8 5-9 3 10 7-5-1 11z';
     var dark = '#141C36';
     return svg(
-      '<path d="' + body + hawk + '" fill="none" stroke="' + col + '" stroke-width="9" stroke-linejoin="round" opacity=".3"/>' +
+      '<path d="' + body + hawk + '" fill="none" stroke="' + col + '" stroke-width="10" stroke-linejoin="round" opacity=".45"/>' +
       '<rect x="19" y="52" width="10" height="9" rx="3" fill="' + dark + '" stroke="' + col + '" stroke-width="2.500"/><rect x="36" y="52" width="10" height="9" rx="3" fill="' + dark + '" stroke="' + col + '" stroke-width="2.500"/>' +
       '<path d="' + hawk + '" fill="' + col + '" stroke="' + col + '" stroke-width="2.500" stroke-linejoin="round"/>' +
-      '<path d="' + body + '" fill="' + dark + '" stroke="' + col + '" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="' + body + '" fill="' + dark + '" stroke="' + col + '" stroke-width="4.500" stroke-linejoin="round"/>' +
+      '<path d="' + body + '" fill="' + col + '" opacity=".38"/>' +
       // visor: glowing bar wrapping to the right
-      '<path d="M17 27h34l5 3v6l-5 3H17z" fill="' + col + '" opacity=".35"/>' +
-      '<path d="M19 29h31l4 2.500v3L50 37H19z" fill="' + col + '"/>' +
-      '<path d="M22 31.500h9M35 31.500h13" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>' +
+      '<path d="M17 27h35l5 3.500v5L52 39H17z" fill="' + C.ink + '"/>' +
+      '<path d="M20 30h30l3 2v2l-3 2H20z" fill="#fff"/>' +
       // jacket: collar zip, chest light, cable
-      line('M24 55V45l8 5 8-5v10', col, 2.500) +
+      line('M24 55V45l8 5 8-5v10', C.cream, 2.500) +
       '<circle cx="45" cy="47" r="2.500" fill="' + C.gold + '"/>' +
       line('M13 40h-5v8', col, 2.500) + '<circle cx="8" cy="50" r="2.200" fill="' + C.cream + '"/>');
   }
@@ -42,6 +42,16 @@
   var sprites = {
     crook: { label: 'Crook (coral)', svg: crook(C.coral) },
     rival: { label: 'Rival crook (teal)', svg: crook(C.teal) },
+    ai: { label: 'THE AI (cold robot runner)', svg: svg(
+      '<path d="M12 16h40a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V21a5 5 0 0 1 5-5zM32 16V6" fill="none" stroke="' + C.violet + '" stroke-width="10" stroke-linejoin="round" opacity=".4"/>' +
+      line('M32 16V7', '#fff', 3) + '<circle cx="32" cy="6" r="3.500" fill="' + C.violet + '" stroke="#fff" stroke-width="1.500"/>' +
+      '<rect x="16" y="51" width="11" height="10" rx="2" fill="#C9CEE8" stroke="' + C.ink + '" stroke-width="2"/><rect x="37" y="51" width="11" height="10" rx="2" fill="#C9CEE8" stroke="' + C.ink + '" stroke-width="2"/>' +
+      '<rect x="8" y="16" width="48" height="37" rx="6" fill="#F2F4FF" stroke="' + C.violet + '" stroke-width="3"/>' +
+      '<rect x="14" y="23" width="40" height="13" rx="3" fill="' + C.ink + '"/>' +
+      '<rect x="36" y="26" width="13" height="7" rx="2" fill="' + C.violet + '"/><rect x="38.500" y="28" width="5" height="3" rx="1" fill="#fff"/>' +
+      line('M17 29.500h13', C.violet, 2) +
+      line('M22 44h6M32 44h6M42 44h6', '#9AA3C7', 3) +
+      '<rect x="3" y="28" width="5" height="12" rx="2" fill="#C9CEE8" stroke="' + C.violet + '" stroke-width="1.500"/>') },
     chequing: { label: 'Chequing account', svg: safe(
       '<circle cx="26" cy="32" r="8" fill="' + C.gold + '" ' + S + '/>' + line('M26 27v10', C.ink, 2.500) +
       line('M40 24h7M40 32h7M40 40h7', C.steel3, 3)) },
@@ -88,7 +98,7 @@
   DATA.art = {
     colors: {
       bg: C.night, ink: C.cream, text: C.cream, card: C.steel, hairline: C.steel2, muted: C.muted, accent: C.gold, accentSoft: C.steel2,
-      you: C.coral, rival: C.teal, warn: C.red, warnSoft: C.red2, gold: C.gold, shelter: '#141C36', outline: C.ink,
+      you: C.coral, rival: C.teal, ai: C.violet, warn: C.red, warnSoft: C.red2, gold: C.gold, shelter: '#141C36', outline: C.ink,
       suspicion: [C.gold, C.red, C.red]   // low -> high
     },
     sprites: sprites,
