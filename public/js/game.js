@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e8' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e9' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -24,9 +24,9 @@
   function sfx(id) { try { if (GAME.SOUND && GAME.SOUND.play) GAME.SOUND.play(id); } catch (e) {} }
   function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
   function col(k, d) { var c = DATA.art && DATA.art.colors; return (c && typeof c[k] === 'string' && c[k]) || d; }
-  var C = { bg: col('bg', '#F4F2EC'), ink: col('ink', '#14213D'), card: col('card', '#fff'), hair: col('hairline', '#d9d6cc'),
-    muted: col('muted', '#7a8094'), accent: col('accent', '#2f6fed'), you: col('you', '#FF5A4F'), rival: col('rival', '#12B5A6'),
-    warn: col('warn', '#f5a623'), gold: col('gold', '#e0a800'), shelter: col('shelter', '#e3e1da') };
+  // night-heist palette (Robert's call); art supplies the two crook colours
+  var C = { bg: '#0B1226', ink: '#F4F2EC', card: '#1E2A4A', hair: '#34416a', muted: '#9aa6c7', accent: '#FFC233',
+    you: col('you', '#FF5A4F'), rival: col('rival', '#12B5A6'), warn: '#FF2D55', gold: '#FFC233', shelter: '#17203a' };
   var rs = document.documentElement.style;
   [['bg', C.bg], ['ink', C.ink], ['card', C.card], ['hair', C.hair], ['muted', C.muted], ['accent', C.accent], ['warn', C.warn]].forEach(function (p) { rs.setProperty('--' + p[0], p[1]); });
   function tint() { rs.setProperty('--you', S.swap ? C.rival : C.you); rs.setProperty('--rival', S.swap ? C.you : C.rival); }
@@ -75,7 +75,7 @@
   function coach(id, fb) { if (coached[id]) return false; coached[id] = 1; toast(say(id, null, fb), 3.2); return true; }
 
   function start(demo) {
-    S.t = 0; S.exposure = 0; S.floor = 0; S.lock = 0; S.peak = 0; S.took = false; S.stash = 0; S.safe = 0; S.taking = null; S.closing = null; S.hopAt = 0;
+    S.t = 0; S.exposure = 0; S.floor = 0; S.lock = 0; S.peak = 0; S.took = false; S.stash = 0; S.safe = 0; S.shake = 0; S.pop = 0; S.taking = null; S.closing = null; S.hopAt = 0;
     S.hits = S.lost = S.wonBack = S.bagsLost = S.bagsTackled = S.tips = 0;
     S.tries = { captcha: { launched: 0, landed: 0 }, otp: { launched: 0, landed: 0 } }; S.drains = {}; S.lastTick = 99;
     S.hazT = null; S.tipNext = num('tip.first', 8); S.gHit = num('ghost.hitEvery', 13); S.gTip = num('ghost.tipEvery', 17); S.lastOn = null;
@@ -116,7 +116,7 @@
       else { m.x += dx / d * v; m.y += dy / d * v; }
     } else if (m.rest > 0) m.rest -= DT;
   }
-  function near(m, o, r) { return Math.hypot(m.x - o.x, m.y - o.y) < (r || 62); }
+  function near(m, o, r) { return Math.hypot(m.x - o.x, m.y - o.y) < (r || 78); }
   function spotAt(m) { for (var i = 0; i < S.spots.length; i++) if (near(m, S.spots[i])) return S.spots[i]; return null; }
 
   // ---------- hazards: captcha walks to your account and locks it; otp dashes through where you stood
@@ -163,13 +163,13 @@
   }
   function hit(kind) {
     var a = S.actor;
-    S.hits++; S.tries[kind].landed++; S.safe = num('hit.safe', 1.3); sfx('hit');
+    S.shake = 0.35; S.hits++; S.tries[kind].landed++; S.safe = num('hit.safe', 1.3); sfx('hit');
     var amt = Math.min(Math.max(S.stash * num('hit.share', 0.3), num('hit.min', 150)), num('hit.max', 1500), S.stash);
     S.fx.push({ x: a.x, y: a.y, t: 0, burst: 1 });
     if (amt < 1) { toast(say('hit_' + kind, null, 'Caught!')); return; }
     S.stash -= amt; S.lost += amt;
     S.carriers.push({ x: a.x, y: a.y - 10, holds: amt, t: num('bag.tackleWindow', 1.5), T: num('bag.tackleWindow', 1.5), own: true, vx: (Math.random() < 0.5 ? -1 : 1) * 46, vy: -62 });
-    toast(say('bag_out', null, 'Tap the bag!'), 1.5);
+    toast((say('hit_' + kind) || 'Caught!') + ' −' + money(amt), 1.6);
   }
   function carriers() {
     for (var i = S.carriers.length - 1; i >= 0; i--) {
@@ -178,7 +178,7 @@
       if (c.t > 0) continue;
       S.carriers.splice(i, 1);
       if (!c.own) continue;
-      S.bagsLost++; sfx('escaped'); toast(say('bag_lost', null, 'Bag escaped!'));
+      S.bagsLost++; S.shake = 0.3; sfx('escaped'); toast(say('bag_lost', null, 'Bag escaped!'));
       if (S.rival.ghost) { if (Math.random() < num('ghost.stealChance', 0.5)) S.rival.stash += c.holds * num('bag.stealShare', 0.5); }
       else emit('bag', c.holds);
     }
@@ -190,7 +190,7 @@
   function grab(c) {
     S.carriers.splice(S.carriers.indexOf(c), 1);
     var got = c.holds * (c.own ? num('bag.tackleBack', 0.85) : num('bag.stealShare', 0.5));
-    S.stash += got; S.fx.push({ x: c.x, y: c.y, t: 0, burst: 2 });
+    S.stash += got; S.pop = 1; S.fx.push({ x: c.x, y: c.y, t: 0, burst: 2 }); for (var j = 0; j < 6; j++) S.fx.push({ x: c.x + (Math.random() - 0.5) * 40, y: c.y + (Math.random() - 0.5) * 30, t: -j * 0.04 });
     if (c.own) { S.wonBack += got; S.bagsTackled++; sfx('tackle'); toast(say('bag_saved', null, 'Got it back!')); }
     else { sfx('tip'); emit('stole', got); }
   }
@@ -203,7 +203,7 @@
     move(r); r.think -= DT;
     if (r.think <= 0 && !r.air && S.sources.length) {
       var s = S.sources[Math.floor(Math.random() * S.sources.length)];
-      hop(r, s.x + 30, s.y + 38); r.think = 2.5 + Math.random() * 4;
+      hop(r, s.x + 30, s.y + 56); r.think = 2.5 + Math.random() * 4;
     }
     r.on = r.air ? null : spotAt(r);
     if (r.on && r.on.kind === 'source') r.stash += g * (1 + num('ghost.wobble', 0.35) * Math.sin(S.t * 0.9)) * 1.15 * DT;
@@ -223,7 +223,7 @@
     if (demo) {
       S.demo -= DT;
       var v = S.sources[S.demo > 2 ? 0 : 1] || S.sources[0];
-      if (S.demo < 3.6 && !a.air && v && !near(a, v)) hop(a, v.x - 30, v.y + 38);
+      if (S.demo < 3.6 && !a.air && v && !near(a, v)) hop(a, v.x - 30, v.y + 56);
       if (S.demo <= 0) { start(true); return; }
     }
     move(a);
@@ -260,6 +260,7 @@
     }
     // hazards: none until the first dollar, then a quiet spell, then gaps that shrink with suspicion
     if (S.safe > 0) S.safe -= DT;
+    if (S.shake > 0) S.shake -= DT;
     var left = secs - S.t;
     if (S.took) {
       if (S.hazT == null) S.hazT = num('hazards.quiet', 2.5);
@@ -280,7 +281,7 @@
     }
     if (S.bait.length) {
       var b = S.bait[0]; b.t -= DT;
-      if (on === b.spot) { S.stash += num('tip.bonus', 100); S.tips++; S.bait = []; sfx('tip'); toast(say('tip_used', null, 'Cashback!')); emit('tip', 1); }
+      if (on === b.spot) { S.stash += num('tip.bonus', 100); S.pop = 1; S.tips++; S.bait = []; sfx('tip'); toast(say('tip_used', null, 'Cashback!')); emit('tip', 1); }
       else if (b.t <= 0) S.bait = [];
     }
     var lt = Math.ceil(left);
@@ -329,8 +330,8 @@
     var goal = num('crowdGoal', 0);
     $('endnet').textContent = out.join('\n');
     if (goal && typeof b.crowd === 'number') {
-      var mine = Math.round(S.stash), full; b.crowd = Math.max(b.crowd, mine); full = b.crowd >= goal;
-      $('crowdline').textContent = full && (say('crowd_done')) ? say('crowd_done') : say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'All players: ' + money(b.crowd) + ' of ' + money(goal)) + (mine > 0 ? '\n' + say('crowd_add', { loot: money(mine) }, '+' + money(mine) + ' from you') : '');
+      var mine = Math.round(S.stash), full; b.crowd = Math.max(b.crowd, mine); full = b.crowd >= goal; if (full) sfx('emptied');
+      $('crowdline').textContent = full && ((say('crowd_done') || say('crowd_emptied'))) ? (say('crowd_done') || say('crowd_emptied')) : say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'All players: ' + money(b.crowd) + ' of ' + money(goal)) + (mine > 0 ? '\n' + say('crowd_add', { loot: money(mine) }, '+' + money(mine) + ' from you') : '');
       $('crowdfill').style.width = Math.max(2, Math.min(100, b.crowd / goal * 100)) + '%'; $('crowd').hidden = false;
     }
   }
@@ -423,8 +424,8 @@
     r.connected = true;
     if (rv.ht > 0 && rv.ht !== P.ht && rv.hx != null) {
       P.ht = rv.ht; var p = px({ x: rv.hx, y: rv.hy }), sp = null;
-      S.spots.forEach(function (o) { if (Math.hypot(o.x - p.x, o.y - p.y) < 62) sp = o; });
-      if (sp) hop(r, sp.x + 30, sp.y + 38); else hop(r, p.x, p.y);
+      S.spots.forEach(function (o) { if (Math.hypot(o.x - p.x, o.y - p.y) < 78) sp = o; });
+      if (sp) hop(r, sp.x + 30, sp.y + 56); else hop(r, p.x, p.y);
     }
     while (rv.bags > P.rb) { P.rb++; gift(Math.max(50, Math.min(Math.max(rv.loot * num('hit.share', 0.3), num('hit.min', 150)), num('hit.max', 1500)))); }
     while (rv.tips > P.rt) { P.rt++; toast(say('tip_incoming', null, 'Rival sent a checkbox!')); launch('captcha'); }
@@ -456,6 +457,7 @@
   function hud() {
     var r = S.rival, scale = Math.max(num('hit.max', 1500), S.stash, r.stash) * 1.15, secs = num('round.secs', 60), left = Math.max(0, Math.ceil(secs - S.t));
     $('num').textContent = money(S.stash); $('rnum').textContent = money(r.stash);
+    if (S.pop > 0) S.pop -= 0.06; $('num').style.transform = 'scale(' + (1 + Math.max(0, S.pop || 0) * 0.35 + (S.taking ? 0.08 + Math.sin(S.t * 18) * 0.06 : 0)) + ')';
     $('qbar').style.width = S.stash / scale * 100 + '%'; $('rbar').style.width = r.stash / scale * 100 + '%';
     $('xbar').style.width = S.exposure + '%';
     $('hud').className = S.lock > 0 || S.exposure > 50 ? 'hot' : '';
@@ -463,17 +465,17 @@
   }
   function crook(m, id, color, t) {
     var bob = m.air ? -10 : Math.sin(t * 5) * 2;
-    ctx.fillStyle = '#14213d33'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 24, 16, 5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#00000055'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 24, 16, 5, 0, 0, 7); ctx.fill();
     sprite(id, m.x, m.y + bob, 54, color);
   }
   function card(s, t) {
     var w = 122, h = 92, x = s.x - w / 2, y = s.y - h / 2, src = s.kind === 'source', shut = src && !s.open;
     ctx.fillStyle = s.kind === 'shelter' ? C.shelter : C.card; ctx.strokeStyle = S.taking === s ? C.gold : C.hair; ctx.lineWidth = S.taking === s ? 3 : 1.5;
     rr(x, y, w, h, 14); ctx.fill(); ctx.stroke();
-    ctx.globalAlpha = shut ? 0.3 : 1;
+    ctx.globalAlpha = shut ? 0.18 : 1;
     sprite(s.id, x + 28, y + 30, 40, C.accent);
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    if (src) { ctx.font = '800 18px system-ui'; ctx.fillStyle = C.ink; ctx.fillText('$' + s.rate + '/s', x + 54, y + 30); }
+    if (src) { ctx.font = '800 18px system-ui'; ctx.fillStyle = C.gold; ctx.fillText('$' + s.rate + '/s', x + 54, y + 30); }
     var lb = say(s.id, null, s.id), fs = 13;
     ctx.font = '700 13px system-ui'; while (ctx.measureText(lb).width > w - 16 && fs > 9) { fs--; ctx.font = '700 ' + fs + 'px system-ui'; }
     ctx.textAlign = 'center'; ctx.fillStyle = C.ink; ctx.fillText(lb, s.x, y + 64);
@@ -485,7 +487,8 @@
   }
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    var a = S.actor, t = S.t, i;
+    var a = S.actor, t = S.t, i, sh = S.shake > 0 ? S.shake : 0;
+    ctx.save(); if (sh) ctx.translate((Math.random() - 0.5) * 28 * sh, (Math.random() - 0.5) * 28 * sh);
     S.spots.forEach(function (s) { if (s.kind !== 'bait') card(s, t); });
     S.bait.forEach(function (b) {
       var p = 1 + Math.sin(t * 10) * 0.06; ctx.fillStyle = C.card; ctx.strokeStyle = C.gold; ctx.lineWidth = 3;
@@ -495,12 +498,13 @@
       ctx.fillStyle = C.gold; ctx.fillRect(b.x - 46, b.y + 22, 92 * Math.max(0, b.t / num('tip.lasts', 3.5)), 5);
     });
     S.fx.forEach(function (f) {
+      if (f.t < 0) return;
       if (f.burst) { ctx.strokeStyle = f.burst === 1 ? C.warn : C.gold; ctx.lineWidth = 5; ctx.globalAlpha = 1 - f.t * 2; ctx.beginPath(); ctx.arc(f.x, f.y, 20 + f.t * 120, 0, 7); ctx.stroke(); }
-      else { ctx.globalAlpha = 1 - f.t * 2; var fx = f.x + (a.x - f.x) * f.t * 2, fy = f.y - f.t * 60 + (a.y - f.y) * f.t; if (art('coin')) sprite('coin', fx, fy, 16); else { ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(fx, fy, 5, 0, 7); ctx.fill(); } }
+      else { var k = f.t * 2, e2 = k * k; ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) * 5; var fx = f.x + (W * 0.25 - f.x) * e2, fy = f.y + (58 - f.y) * e2 - Math.sin(k * 3.14) * 30; if (art('coin')) sprite('coin', fx, fy, 18); else { ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(fx, fy, 5, 0, 7); ctx.fill(); } }
     });
     ctx.globalAlpha = 1;
     if (S.phase !== 'intro') crook(S.rival, S.swap ? 'crook' : 'rival', S.swap ? C.you : C.rival, t + 1);
-    if (a.air) { ctx.strokeStyle = '#14213d55'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.tx, a.ty, 12, 0, 7); ctx.stroke(); }
+    if (a.air) { ctx.strokeStyle = '#f4f2ec66'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.tx, a.ty, 12, 0, 7); ctx.stroke(); }
     if (S.safe > 0 && Math.sin(t * 40) > 0) ctx.globalAlpha = 0.4;
     crook(a, S.swap ? 'rival' : 'crook', S.swap ? C.rival : C.you, t);
     ctx.globalAlpha = 1;
@@ -520,8 +524,10 @@
       ctx.strokeStyle = c.own ? C.warn : C.gold; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(c.x, c.y, 46, -1.57, -1.57 + 6.283 * Math.max(0, c.t / c.T)); ctx.stroke();
       sprite('bag', c.x, c.y + Math.sin(t * 16) * 3, 66, C.gold);
       text(c.own ? say('bag_tap', null, 'Tap it!') : say('bag_steal', null, 'Grab it!'), c.x, c.y - 56, '800 15px system-ui', C.ink);
-      text(money(c.holds), c.x, c.y + 54, '800 14px system-ui', C.ink);
+      text(money(c.holds), c.x, c.y + 54, '800 14px system-ui', C.gold);
     }
+    ctx.restore();
+    if (sh) { ctx.fillStyle = C.warn; ctx.globalAlpha = sh * 0.9; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     hud();
   }
 
@@ -547,7 +553,7 @@
     if (best) { grab(best); return; }
     bd = 74;
     S.spots.forEach(function (o) { if (o.kind === 'bait' && !S.bait.length) return; var d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } });
-    if (best) { x = best.x - 30; y = best.y + 38; }
+    if (best) { x = best.x - 30; y = best.y + 56; }
     hop(S.actor, x, y); sfx('hop'); S.hopAt = Math.round(S.t * 1000);
   }
   window.addEventListener('pointerdown', tap, { passive: false });
