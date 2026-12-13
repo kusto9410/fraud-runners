@@ -101,9 +101,9 @@ DATA.story = {
     rank: 'Today\'s raids: you are #{rank} of {of}',
     crowd: 'This room has drained',
     crowd_add: 'This round added {loot}',
-    crowd_done: 'Fort Nocks is empty. We apologise for the inconvenience.',
-    crowd_emptied: 'Fort Nocks is empty. We apologise for the inconvenience.',
-    crowd_goal: 'All players today: {total} of {goal} drained',
+    crowd_done: 'Fort Nocks is empty. Thank you for banking with us.',
+    crowd_emptied: 'Fort Nocks is empty. Thank you for banking with us.',
+    crowd_goal: 'Fort Nocks: {total} of {goal} drained',
     email_from: 'His Serene Highness writes:',
     line_win: [
       'Dear Esteemed Nephew, you are my heir.',
