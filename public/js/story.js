@@ -38,6 +38,7 @@ DATA.story = {
     suspicion: 'Suspicion',
     exposure: 'Suspicion',
     frozen: 'Frozen',
+    locked: 'Locked',
     lock: 'Frozen for your protection. Wait on Terms.',
     nopair: 'Service unavailable. Practise against a ghost instead.',
     hint: 'Tap an account to drain it.',
