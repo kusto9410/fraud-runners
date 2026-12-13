@@ -119,7 +119,9 @@ const crewOf = st => (typeof st.crew === 'number' ? st.crew : mateOf(st) == null
         const trace = []; let st;
         for (let i = 0; i < 8; i++) { await wait(B.page, 150); st = await state(B.page); trace.push([st.stash, (st.carriers || []).map(c => (c.own === false ? 'theirs' : 'own') + c.holds).join('+') || '-', (st.hazards || []).map(h => h.kind).join('+') || '-'].join(' ')); }
         const best = Math.max(...trace.map(x => +x.split(' ')[0]));
-        info.bag = { holds: got.c.holds, before: got.stash, after: st.stash, best, trace }; st = { stash: best };
+        // a hit on B in the same instant puts some of B's loot in an own bag: count it back in
+        const ownBag = Math.max(0, ...trace.map(x => (x.split(' ')[1].match(/own(\d+)/g) || []).reduce((n, o) => n + +o.slice(3), 0)));
+        info.bag = { holds: got.c.holds, before: got.stash, after: st.stash, best, lostToOwnHit: ownBag, gained: best + ownBag - got.stash, trace: trace.slice(0, 4) }; st = { stash: best + ownBag };
         if (!(st.stash - got.stash >= 0.3 * got.c.holds)) fails.push(`B tapped A's bag ($${got.c.holds}) but gained ${st.stash - got.stash}`);
       }
     }
