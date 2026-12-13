@@ -28,6 +28,8 @@ window.DATA = window.DATA || {};
       hit:     { level: 0.9, duck: 0.6 },
       escaped: { level: 1.0,  duck: 0.7 },
       emptied: { level: 1.25, duck: 1.8 },
+      hopB: { level: 0.65 }, drainB: { level: 0.5 }, hitB: { level: 0.9, duck: 0.6 }, tackleB: { level: 1.0, duck: 0.4 },
+      winB: { level: 1.25, duck: 1.8 }, loseB: { level: 1.25, duck: 1.8 },
       draw:    { level: 1.15, duck: 1.4 },
       win:     { level: 1.25, duck: 1.8 },
       lose:    { level: 1.5, duck: 1.8 }
@@ -36,8 +38,8 @@ window.DATA = window.DATA || {};
 
   // Tracks: file is relative to the page. No file, no download, no sound.
   var TRACKS = {
-    // The file holds 0.3 s before the loop and 0.3 s after it; the loop itself is 8 bars.
-    heist: { label: 'Fort Nocks heist caper (pizzicato loop)', file: 'sound/heist.mp3', loopStart: 0.3, loopLen: 16.001 }
+    // The file holds 0.3 s before the loop and 0.3 s after it; the loop itself is 16 bars.
+    chase: { label: 'Fort Nocks chase (funk drums and bass loop)', file: 'sound/chase.mp3', loopStart: 0.3, loopLen: 28.236 }
   };
 
   var ctx = null, master = null, sfx = null, music = null, inputs = {};

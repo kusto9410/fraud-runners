@@ -18,6 +18,7 @@ DATA.story = {
     // ---- pairing ----------------------------------------------------------
     pair_code: 'Your game number',
     pair_show: 'Tell your rival this number.',
+    pair_how: 'They tap Join a game and type it.',
     pair_enter: 'Type your rival\'s game number',
     pair_go: 'Join',
     pair_wait: 'Waiting for your rival...',
@@ -47,7 +48,7 @@ DATA.story = {
     savings: 'Savings: fat stack',
     vault: 'Vault: the big score',
     terms: 'Blind spot',
-    tip: 'Tip-off',
+    tip: 'Scan the rival',
     captcha: 'Scanner',
     otp: 'Keypad',
     bag: 'Grab it!',
@@ -64,13 +65,13 @@ DATA.story = {
     coach_captcha: 'Scanner flashing. Hop to another account.',
     coach_otp: 'Keypad shaking. Hop away.',
     coach_bag: 'Tap the bag before it gets away!',
-    coach_tip: 'Tap the Tip-off. Your rival gets a scanner.',
+    coach_tip: 'Tip-off! Tap it: your rival gets a scanner.',
     coach_gift: 'Rival lost a bag. Tap it!',
     coach_shared: 'Same account as your rival. Half pay.',
 
     // ---- toasts, three words at most ----------------------------------------
     hit_captcha: ['Scanned!', 'Busted!', 'Caught on camera!'],
-    hit_otp: ['Wrong code!', 'Keypad bit you!'],
+    hit_otp: ['Keypad got you!', 'Keypad bit you!'],
     hit_suspicion: ['ALARM! Locked out.', 'Too greedy!'],
     bag_out: 'Tap the bag!',
     bag_tap: 'Tap it!',

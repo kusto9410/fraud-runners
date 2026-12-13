@@ -1,6 +1,6 @@
 // LOOK — night heist at Fort Nocks (board/STYLE.md)
 // palette: night #0B1226, steel #1E2A4A, gold #FFC233, crook coral #FF5A4F, rival teal #12B5A6; alarm red #FF2D55 is only ever a hazard
-// outline: 3px near-black ink on everything; crooks get a pale rim so they pop off the dark
+// outline: 3px near-black ink on bank things; the crooks are cyberpunk runners: dark bodies drawn in neon lines of their own colour, with a glow
 // shapes: chunky rounded steel safes and cards with gold detail, flat fills, one glow (the vault)
 // mood: lights off, alarms armed, two cheeky crooks in the dark
 (function () {
@@ -12,20 +12,26 @@
   function line(d, col, w) { return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (w || 3) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
   var DOLLAR = 'c-1.500-3-10-3-10 1.500s10 2.500 10 7-8.500 4.500-10 1.500';
 
-  // crook: bean body, eye mask, cap, facing right; pale rim underneath for dark ground
+  // crook: cyberpunk runner — dark hooded bean, neon outline + glow in the player's tint, wraparound visor, mohawk, facing right
   function crook(col) {
-    var body = 'M14 34c0-13 8-21 19-21s19 8 19 21v10c0 6-4 10-10 10H24c-6 0-10-4-10-10z';
-    var cap = 'M13 21c2-10 10-14 20-14s17 4 19 12l7 3c1 1 0 3-2 3H13z';
+    var body = 'M13 36c0-13 8-21 19-21s19 8 19 21v9c0 6-4 10-10 10H23c-6 0-10-4-10-10z';
+    var hawk = 'M17 19l1-11 6 6 3-10 5 8 5-9 3 10 7-5-1 11z';
+    var dark = '#141C36';
     return svg(
-      '<path d="' + body + cap + '" fill="none" stroke="' + C.cream + '" stroke-width="7" stroke-linejoin="round" opacity=".9"/>' +
-      '<rect x="20" y="50" width="9" height="9" rx="3" fill="' + C.ink + '" stroke="' + C.cream + '" stroke-width="1.5"/><rect x="36" y="50" width="9" height="9" rx="3" fill="' + C.ink + '" stroke="' + C.cream + '" stroke-width="1.5"/>' +
-      '<path d="' + body + '" fill="' + col + '" ' + S + '/>' +
-      '<path d="M15 28h36v9H15z" fill="' + C.ink + '"/>' +
-      '<ellipse cx="31" cy="32.500" rx="4.500" ry="3.500" fill="#fff"/><ellipse cx="44" cy="32.500" rx="4.500" ry="3.500" fill="#fff"/>' +
-      '<circle cx="33" cy="32.500" r="2" fill="' + C.ink + '"/><circle cx="46" cy="32.500" r="2" fill="' + C.ink + '"/>' +
-      line('M34 44q6 4 11-1', C.ink) +
-      '<path d="' + cap + '" fill="' + col + '" ' + S + '/>');
+      '<path d="' + body + hawk + '" fill="none" stroke="' + col + '" stroke-width="9" stroke-linejoin="round" opacity=".3"/>' +
+      '<rect x="19" y="52" width="10" height="9" rx="3" fill="' + dark + '" stroke="' + col + '" stroke-width="2.500"/><rect x="36" y="52" width="10" height="9" rx="3" fill="' + dark + '" stroke="' + col + '" stroke-width="2.500"/>' +
+      '<path d="' + hawk + '" fill="' + col + '" stroke="' + col + '" stroke-width="2.500" stroke-linejoin="round"/>' +
+      '<path d="' + body + '" fill="' + dark + '" stroke="' + col + '" stroke-width="3" stroke-linejoin="round"/>' +
+      // visor: glowing bar wrapping to the right
+      '<path d="M17 27h34l5 3v6l-5 3H17z" fill="' + col + '" opacity=".35"/>' +
+      '<path d="M19 29h31l4 2.500v3L50 37H19z" fill="' + col + '"/>' +
+      '<path d="M22 31.500h9M35 31.500h13" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>' +
+      // jacket: collar zip, chest light, cable
+      line('M24 55V45l8 5 8-5v10', col, 2.500) +
+      '<circle cx="45" cy="47" r="2.500" fill="' + C.gold + '"/>' +
+      line('M13 40h-5v8', col, 2.500) + '<circle cx="8" cy="50" r="2.200" fill="' + C.cream + '"/>');
   }
+
   // small steel safe with a gold dial; n = number of gold bars showing how rich it is
   function safe(inner) {
     return svg('<rect x="14" y="54" width="8" height="6" rx="2" fill="' + C.ink + '"/><rect x="42" y="54" width="8" height="6" rx="2" fill="' + C.ink + '"/>' +
