@@ -24,8 +24,8 @@ async function join(A, B, fails) {
   if (B) await type(B, code, fails);
   return code;
 }
-async function type(B, code, fails) {
-  await B.page.locator('#bjoin').tap({ timeout: 3000 }).catch(e => fails.push('B: cannot tap #bjoin'));
+async function type(B, code, fails, padOpen) {
+  if (!padOpen) await B.page.locator('#bjoin').tap({ timeout: 3000 }).catch(e => fails.push('B: cannot tap #bjoin'));
   for (const d of code) await B.page.locator('#pad button', { hasText: new RegExp('^\\s*' + d + '\\s*$') }).first().tap({ timeout: 3000 }).catch(e => fails.push('B: no pad button ' + d));
 }
 const inPair = st => st && st.phase === 'play' && st.mode === 'pair' && st.rival && st.rival.connected === true && st.rival.ghost === false;
@@ -72,6 +72,18 @@ const inPair = st => st && st.phase === 'play' && st.mode === 'pair' && st.rival
     if (!info.padVisible) fails.push('wrong number: number pad is gone');
     if (st && st.phase === 'play' && st.mode === 'pair') fails.push('wrong number started a paired round');
     for (let i = B.errors.length - 1; i >= 0; i--) if (/^404: .*\/join|console: Failed to load resource.*404/.test(B.errors[i])) B.errors.splice(i, 1);   // the 404 itself is the server's answer
+  } else if (what === 'linger') {
+    // A sits on the number screen for 10s (a real rival needs that long to type), then B joins.
+    info.room = await join(A, null, fails);
+    await B.page.locator('#bjoin').tap({ timeout: 3000 }).catch(e => fails.push('B: cannot tap #bjoin'));
+    const seen = [];
+    for (let i = 1; i <= 10; i++) { await wait(A.page, 1000); const vis = await A.page.locator('#paircode').isVisible().catch(() => false), menu = await A.page.locator('#menu').isVisible().catch(() => false), st = await state(A.page);
+      seen.push((vis ? 'code' : 'nocode') + (menu ? '+menu' : '') + ':' + (st && st.phase)); if ((!vis || menu) && info.lostAtSec == null) info.lostAtSec = i; }
+    info.screen = seen.filter((x, i) => i === 0 || x !== seen[i - 1]); info.msg = (await text(A.page, '#pairmsg')).trim();
+    if (info.lostAtSec != null) fails.push('number screen gone after ' + info.lostAtSec + 's');
+    info.padAfter10s = await B.page.locator('#pad').isVisible().catch(() => false) && !(await B.page.locator('#menu').isVisible().catch(() => false));
+    if (!info.padAfter10s) fails.push('join pad gone after 10s');
+    if (info.lostAtSec == null) { await type(B, info.room, fails, info.padAfter10s); const ok = await until(async () => inPair(await state(A.page)) && inPair(await state(B.page)), 9000); info.joinedAfter10s = !!ok; if (!ok) fails.push('B could not join after A waited 10s: "' + (await text(B.page, '#pairmsg')) + '"'); }
   } else {
     info.room = await join(A, B, fails);
     const ok = info.room && await until(async () => inPair(await state(A.page)) && inPair(await state(B.page)), 9000);
@@ -102,6 +114,18 @@ const inPair = st => st && st.phase === 'play' && st.mode === 'pair' && st.rival
         await B.page.touchscreen.tap(got.c.x, got.c.y).catch(() => {}); await wait(B.page, 400);
         const st = await state(B.page); info.bag = { holds: got.c.holds, before: got.stash, after: st.stash };
         if (!(st.stash - got.stash >= 0.3 * got.c.holds)) fails.push(`B tapped A's bag ($${got.c.holds}) but gained ${st.stash - got.stash}`);
+      }
+    }
+    if (ok && what === 'tip') {
+      // B never drains, so B gets no hazards of its own: a captcha on B can only come from A's tip
+      await drain(A.page, 'chequing');
+      const bait = await until(async () => { const st = await state(A.page); if (!st || st.phase !== 'play') return 'end'; const t = (st.bait || [])[0]; return t && { t, hazB: ((await state(B.page)).hazards || []).length }; }, 30000, 80);
+      if (!bait || bait === 'end') fails.push('no tip card appeared on A in 30s'); else {
+        info.hazardsOnBBefore = bait.hazB;
+        await A.page.touchscreen.tap(bait.t.x, bait.t.y).catch(() => {}); const t = Date.now();
+        const cap = await until(async () => { const st = await state(B.page); return st && (st.hazards || []).find(h => h.kind === 'captcha'); }, 6000, 80);
+        info.captchaOnBMs = cap ? Date.now() - t : null; info.tipLine = (await A.page.evaluate(() => document.body.innerText).catch(() => '')).split('\n').filter(l => /tip/i.test(l)).slice(0, 2);
+        if (!cap) fails.push("A took the tip but no captcha reached B within 6s");
       }
     }
     if (ok && what === 'again') {
