@@ -318,8 +318,7 @@
     var res = diff > 0 ? 'win' : 'lose', m = money(Math.abs(diff));
     S.phase = diff > 0 ? 'won' : 'over'; S.result = res;
     $('endtitle').textContent = say('end_' + res, { margin: m }, res === 'win' ? 'You beat the AI by ' + m : 'The AI wins by ' + m);
-    $('endline').textContent = (pair2() ? say('end_crew', { loot: money(all), you: money(S.stash), partner: money(partnerLoot()) }, 'Crew ' + money(all) + ' (you ' + money(S.stash) + ' + partner ' + money(partnerLoot()) + ')')
-      : say('end_you', { loot: money(all) }, 'You ' + money(all))) + '  ·  ' + say('end_ai', { rivalLoot: money(ai), ai: money(ai) }, 'The AI ' + money(ai));
+    $('endline').textContent = say('end_you', { loot: money(all) }, 'Crew took ' + money(all)) + (pair2() ? ' (' + money(S.stash) + ' + ' + money(partnerLoot()) + ')' : '') + '  ·  ' + say('end_rival', { rivalLoot: money(ai) }, 'The AI took ' + money(ai));
     var mail = say('line_' + res, { round: rounds }), from = say('email_from');
     $('endmail').textContent = mail ? (from ? from + ' ' : '') + mail : '';
     $('endbtn').textContent = say('again', null, 'Go again'); $('endmenu').textContent = say('menu', null, 'Menu');
@@ -342,13 +341,19 @@
     var out = [];
     if (b.me && b.me.name) S.serverName = b.me.name;
     if (b.place && b.of > 1) out.push(say('rank', { rank: b.place, of: b.of }, 'You are #' + b.place + ' of ' + b.of) + (b.me && b.me.name ? '\n' + say('board_name', { name: b.me.name }, 'On the board you are ' + b.me.name) : ''));
-    if (b.top && b.top.length) out.push(b.top.slice(0, 5).map(function (r, i) { return (b.me && b.me.name && r.name === b.me.name ? '▶ ' : '') + (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.loot != null ? r.loot : r.score); }).join('\n'));
+    var rows = (b.top || []).slice(0, 5); if (b.aiRow && b.aiRow.loot > 0) rows = rows.concat([{ name: say('ai_name', null, 'THE AI'), loot: b.aiRow.loot }]).sort(function (x, y) { return y.loot - x.loot; });
+    if (rows.length) out.push(rows.map(function (r, i) { return (b.me && b.me.name && r.name === b.me.name ? '▶ ' : '') + (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.loot != null ? r.loot : r.score); }).join('\n'));
     var goal = num('crowdGoal', 0);
     $('endnet').textContent = out.join('\n');
     if (typeof b.humans === 'number' && typeof b.ai === 'number') {
-      var hu = b.humans, ai = b.ai;
-      $('crowdline').textContent = say('versus', { humans: money(hu), ai: money(ai) }, 'Humans ' + money(hu) + ' · The AI ' + money(ai));
-      $('crowdfill').style.width = Math.max(2, Math.min(98, hu / Math.max(1, hu + ai) * 100)) + '%'; $('crowd').hidden = false;
+      var mineAll = Math.round(crew()), aiNow = Math.round(aiLoot());
+      var hu = Math.max(b.humans, Math.round(S.stash)), ai = Math.max(b.ai, pair2() ? aiNow / 2 : aiNow);
+      var h0 = Math.max(0, hu - Math.round(S.stash)), a0 = Math.max(0, ai - (pair2() ? aiNow / 2 : aiNow));
+      var share = function (h, a) { return h + a > 0 ? Math.max(3, Math.min(97, h / (h + a) * 100)) : 50; }, lead = hu - ai;
+      $('crowdline').textContent = (say('versus_title') ? say('versus_title') + '\n' : '') + say('versus', { humans: money(hu), ai: money(ai) }, 'Humans ' + money(hu) + ' · The AI ' + money(ai)) +
+        '\n' + (lead >= 0 ? say('versus_humans', { lead: money(lead) }, 'Humans lead by ' + money(lead)) : say('versus_ai', { lead: money(-lead) }, 'The AI leads by ' + money(-lead)));
+      var f = $('crowdfill'); f.style.transition = 'none'; f.style.width = share(h0, a0) + '%'; $('crowd').hidden = false;
+      setTimeout(function () { f.style.transition = 'width 1s ease-out'; f.style.width = share(hu, ai) + '%'; }, 60);
     }
   }
 
@@ -398,7 +403,7 @@
   function begin(startAt, seed) {       // both phones start on the server's clock
     var N = net(), pid = (N.room && N.room.pid) || 1;
     if (seed == null && N.room) seed = N.room.seed;
-    P.startAt = startAt; P.cd = true; S.swap = pid === 2; tint(); S.seed = (Math.floor(seed) || 1) + Math.floor(startAt / 1000) % 9973;
+    P.startAt = startAt; P.cd = true; S.swap = pid === 2; tint(); S.seed = Math.floor(startAt / 1000) % 233280 + 7;
     S.myName = nameFor(seed, pid); S.rivalName = nameFor(seed, 3 - pid);
     pairShow('', '3', say('pair_found', null, 'Rival is in. Get ready.'), false);
     var pt = $('pairtitle'), me = document.createElement('span'), them = document.createElement('span');
@@ -413,7 +418,7 @@
     var N = net(), el = N.now() - P.startAt;
     if (el < 0) { $('paircode').textContent = Math.ceil(-el / 1000); return; }
     P.cd = false; P.rb = 0; P.rt = 0; P.ht = -1; P.lost = false;
-    play('pair'); S.t = el / 1000; loop();
+    play('pair'); S.seed = Math.floor(P.startAt / 1000) % 233280 + 7; S.t = el / 1000; loop();
   }
   function payload() {
     var a = S.actor, live = S.mode === 'pair' && S.phase !== 'intro';
@@ -491,7 +496,8 @@
     sprite(id, m.x, m.y + bob, 54, color);
   }
   function card(s, t) {
-    var w = 122, h = 92, x = s.x - w / 2, y = s.y - h / 2, src = s.kind === 'source', shut = src && !s.open;
+    if (s.jolt > 0) s.jolt -= 1 / 60;
+    var w = 122, h = 92, x = s.x - w / 2 + (s.jolt > 0 ? Math.sin(s.jolt * 90) * 5 : 0), y = s.y - h / 2, src = s.kind === 'source', shut = src && !s.open;
     ctx.fillStyle = s.kind === 'shelter' ? C.shelter : C.card; ctx.strokeStyle = S.taking === s ? C.gold : C.hair; ctx.lineWidth = S.taking === s ? 3 : 1.5;
     rr(x, y, w, h, 14); ctx.fill(); ctx.stroke();
     ctx.globalAlpha = shut ? 0.18 : 1;
@@ -521,7 +527,8 @@
     });
     S.fx.forEach(function (f) {
       if (f.t < 0) return;
-      if (f.burst) { ctx.strokeStyle = f.burst === 1 ? C.warn : C.gold; ctx.lineWidth = 5; ctx.globalAlpha = 1 - f.t * 2; ctx.beginPath(); ctx.arc(f.x, f.y, 20 + f.t * 120, 0, 7); ctx.stroke(); }
+      if (f.burst === 3) { ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(0, (0.5 - f.t) * 4); ctx.beginPath(); ctx.arc(f.x, f.y, 10 + (f.t - 0.25) * 110, 0, 7); ctx.stroke(); }
+      else if (f.burst) { ctx.strokeStyle = f.burst === 1 ? C.warn : C.gold; ctx.lineWidth = 5; ctx.globalAlpha = 1 - f.t * 2; ctx.beginPath(); ctx.arc(f.x, f.y, 20 + f.t * 120, 0, 7); ctx.stroke(); }
       else { var k = f.t * 2, e2 = k * k; ctx.globalAlpha = k < 0.8 ? 1 : (1 - k) * 5; var fx = f.x + (W * 0.25 - f.x) * e2, fy = f.y + (58 - f.y) * e2 - Math.sin(k * 3.14) * 30; if (art('coin')) sprite('coin', fx, fy, 18); else { ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(fx, fy, 5, 0, 7); ctx.fill(); } }
     });
     ctx.globalAlpha = 1;
@@ -562,28 +569,34 @@
   }
 
   // ---------- input: one tap
+  var lastTap = 0, CNT = { taps: 0, hops: 0, tapsToBag: 0 };
   function tap(e) {
     try { if (GAME.AUDIO && GAME.AUDIO.unlock) GAME.AUDIO.unlock(); } catch (er) {}
     var tg = e.target && e.target.tagName;
-    if (tg === 'BUTTON' || tg === 'INPUT') return;
-    e.preventDefault();
+    if (tg === 'BUTTON') return;
+    if (e.cancelable) e.preventDefault();
+    var now = performance.now(); if (now - lastTap < 80) return; lastTap = now;   // pointerdown + touchstart for one touch
     if (!$('pair').hidden) return;
     if (S.phase === 'intro') { leave(); play('ghost'); return; }           // a tap skips the demo into practice
     if (S.phase !== 'play') return;
-    var rc = cv.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top, best = null, bd = 66, i;
+    var pt = e.touches && e.touches[0] ? e.touches[0] : e;
+    var rc = cv.getBoundingClientRect(), x = pt.clientX - rc.left, y = pt.clientY - rc.top, best = null, bd = 1e9, bag = null, bg = 1e9, i;
     if (Math.abs(rc.width - W) > 1 || Math.abs(rc.height - H) > 1) resize();
-    for (i = 0; i < S.carriers.length; i++) { var d = Math.hypot(S.carriers[i].x - x, S.carriers[i].y - y); if (d < bd) { bd = d; best = S.carriers[i]; } }
-    if (best) { grab(best); return; }
-    // a tap always goes to a card: the one under the finger, else the nearest
-    bd = 1e9;
+    CNT.taps++; S.fx.push({ x: x, y: y, t: 0.25, burst: 3 });
+    // the card under the finger, else the nearest
     S.spots.forEach(function (o) {
       if (o.kind === 'bait' && !S.bait.length) return;
       var dx = Math.max(0, Math.abs(o.x - x) - 77), dy = Math.max(0, y < o.y ? o.y - y - 62 : y - o.y - 90), d = Math.hypot(dx, dy);
       if (d < bd) { bd = d; best = o; }
     });
-    if (best) { x = best.x; y = best.y + 48; }
-    hop(S.actor, x, y); sfx('hop'); S.hopAt = Math.round(S.t * 1000);
+    // a bag takes the tap only when the finger is on it, or it is nearer than any card
+    for (i = 0; i < S.carriers.length; i++) { var d = Math.hypot(S.carriers[i].x - x, S.carriers[i].y - y); if (d < bg) { bg = d; bag = S.carriers[i]; } }
+    if (bag && (bg <= 44 || (bg < 70 && bg < bd))) { CNT.tapsToBag++; grab(bag); return; }
+    if (!best) return;
+    if (best.kind === 'source' && !best.open) { toast(say('locked', null, 'Locked') + '. ' + say('locked_hint', null, 'Try another account.'), 1.2); best.jolt = 0.3; }
+    hop(S.actor, best.x, best.y + 48); CNT.hops++; sfx('hop'); S.hopAt = Math.round(S.t * 1000);
   }
+  window.addEventListener('touchstart', tap, { passive: false });
   window.addEventListener('pointerdown', tap, { passive: false });
   $('bghost').addEventListener('click', function () { leave(); play('ghost'); });
   $('bstart').addEventListener('click', function () { pair('start'); });
@@ -604,7 +617,7 @@
   // ---------- harness
   GAME.state = function () {
     var a = S.actor, r = S.rival, live = S.phase === 'play';
-    return { phase: S.phase, level: 'round', mode: S.mode, stash: S.phase === 'intro' ? 0 : Math.round(S.stash), quota: Math.max(1, Math.round(aiLoot()) + 1), crew: Math.round(crew()), ai: Math.round(aiLoot()),
+    return { phase: S.phase, level: 'round', mode: S.mode, stash: S.phase === 'intro' ? 0 : Math.round(S.stash), quota: Math.max(1, Math.round(aiLoot()) + 1), crew: Math.round(crew()), ai: { stash: Math.round(aiLoot()) }, taps: CNT.taps, hops: CNT.hops, tapsToBag: CNT.tapsToBag,
       partner: pair2() ? { stash: Math.round(r.stash), x: r.x, y: r.y, connected: r.connected } : null, exposure: Math.round(S.exposure),
       secsLeft: Math.max(0, num('round.secs', 60) - S.t), result: live || S.phase === 'intro' ? null : S.result,
       actor: { x: a.x, y: a.y, air: a.air },
