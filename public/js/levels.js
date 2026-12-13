@@ -40,8 +40,8 @@ window.DATA.levels = {
 
   hazards: {
     quiet: 2.5,          // seconds after the player's first dollar before any hazard
-    gapCalm: 3.4,        // seconds between hazards at suspicion 0
-    gapHot: 1.1,         // seconds between hazards at suspicion 100
+    gapCalm: 3.8,        // seconds between hazards at suspicion 0
+    gapHot: 1.6,         // seconds between hazards at suspicion 100
     lateBoost: 0.25,     // gaps are this much shorter in the last 20 seconds
     captcha: {
       walkSpeed: 0.55,   // board-widths a second, walking to the player's account
