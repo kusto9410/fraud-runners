@@ -1,7 +1,7 @@
 // Rules table for Fraud Runners. Owner: game lead. Every tunable number lives here.
 window.DATA = window.DATA || {};
 window.DATA.levels = {
-  rev: 'r6',             // bump on every rules change; the engine appends it to GAME.BUILD
+  rev: 'r7',             // bump on every rules change; the engine appends it to GAME.BUILD
   round: {
     secs: 60,          // length of one round
     hardCap: 75,       // the round is force-ended here whatever happens
@@ -28,7 +28,7 @@ window.DATA.levels = {
     savings:  { rate: 100, heat: 15 },
     vault:    { rate: 180, heat: 26 }
   },
-  contestedShare: 0.5,   // each player's share when both stand on one account
+  contestedShare: 1.25,  // DOUBLE TEAM: each partner's pay multiplier when both stand on one account
 
   suspicion: {
     max: 100,
@@ -67,7 +67,7 @@ window.DATA.levels = {
     tackleWindow: 1.5,   // seconds to tap the bag on your own screen
     tackleBack: 0.85,    // share of the bag a tackle returns
     stealWindow: 3,      // seconds the rival has to tap an escaped bag
-    stealShare: 0.5      // share of the bag the rival keeps
+    stealShare: 1.0      // share of a partner's escaped bag you save for the crew by tapping it
   },
 
   tip: {
@@ -84,6 +84,15 @@ window.DATA.levels = {
     hitLoss: 0.22,       // share of its loot the ghost loses then
     stealChance: 0.5,    // chance the ghost grabs a bag the player failed to tackle
     tipEvery: 17         // seconds between the ghost sending the player a captcha
+  },
+
+  // THE TWIST (30:00): co-operative. The two players are one crew; the AI is the opponent.
+  mode: 'crew',
+  ai: {
+    totalSolo: 2400,     // what the AI ends a 60 s round with against ONE player (before tips)
+    totalPair: 4600,     // what the AI ends with against a crew of two (before tips)
+    swing: 0.12,         // the end total varies by this share either way, fixed by the room seed
+    tipHit: 150          // each tip card a crew member grabs knocks this much off the AI
   },
 
   crowdGoal: 250000,     // dollars the whole room drains together
