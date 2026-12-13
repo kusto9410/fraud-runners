@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e4' });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e5' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -75,7 +75,7 @@
   function coach(id, fb) { if (coached[id]) return false; coached[id] = 1; toast(say(id, null, fb), 3.2); return true; }
 
   function start(demo) {
-    S.t = 0; S.exposure = 0; S.floor = 0; S.lock = 0; S.peak = 0; S.took = false; S.stash = 0; S.safe = 0; S.taking = null;
+    S.t = 0; S.exposure = 0; S.floor = 0; S.lock = 0; S.peak = 0; S.took = false; S.stash = 0; S.safe = 0; S.taking = null; S.closing = null; S.hopAt = 0;
     S.hits = S.lost = S.wonBack = S.bagsLost = S.bagsTackled = S.tips = 0;
     S.tries = { captcha: { launched: 0, landed: 0 }, otp: { launched: 0, landed: 0 } }; S.drains = {}; S.lastTick = 99;
     S.hazT = null; S.tipNext = num('tip.first', 8); S.gHit = num('ghost.hitEvery', 13); S.gTip = num('ghost.tipEvery', 17); S.lastOn = null;
@@ -107,7 +107,7 @@
     $('bstart').textContent = say('btn_start', null, 'Start a game'); $('bjoin').textContent = say('btn_join', null, 'Join a game');
     $('bghost').textContent = say('btn_ghost', null, 'Practise against a ghost');
   }
-  function play(mode) { S.mode = mode || 'ghost'; if (S.mode !== 'pair') S.swap = false; start(false); }
+  function play(mode) { S.mode = mode || 'ghost'; if (S.mode !== 'pair') { S.swap = false; S.myName = S.soloName = S.soloName || nameFor(Math.floor(Math.random() * 1e6), 1); } start(false); }
   function hop(m, x, y) { m.tx = Math.max(24, Math.min(W - 24, x)); m.ty = Math.max(TOP + 10, Math.min(H - 24, y)); m.air = true; }
   function move(m) {
     if (m.air) {
@@ -116,7 +116,7 @@
       else { m.x += dx / d * v; m.y += dy / d * v; }
     } else if (m.rest > 0) m.rest -= DT;
   }
-  function near(m, o, r) { return Math.hypot(m.x - o.x, m.y - o.y) < (r || 50); }
+  function near(m, o, r) { return Math.hypot(m.x - o.x, m.y - o.y) < (r || 62); }
   function spotAt(m) { for (var i = 0; i < S.spots.length; i++) if (near(m, S.spots[i])) return S.spots[i]; return null; }
 
   // ---------- hazards: captcha walks to your account and locks it; otp dashes through where you stood
@@ -126,7 +126,7 @@
       var tg = null, bd = 1e9;
       S.sources.forEach(function (s) { var d = Math.hypot(s.x - a.tx, s.y - a.ty); if (d < bd) { bd = d; tg = s; } });
       if (!tg) return;
-      h.target = tg; h.x = tg.x < W / 2 ? -30 : W + 30; h.y = tg.y - 20;
+      h.target = tg; h.x = tg.x < W / 2 ? W - 34 : 34; h.y = tg.y - 20;
       coach('coach_captcha'); sfx('warnCaptcha');
     } else {
       h.ax = a.air ? a.tx : a.x; h.ay = a.air ? a.ty : a.y;
@@ -194,15 +194,16 @@
     if (c.own) { S.wonBack += got; S.bagsTackled++; sfx('tackle'); toast(say('bag_saved', null, 'Got it back!')); }
     else { sfx('tip'); emit('stole', got); }
   }
-  function emit(kind, n) { try { if (GAME.netEvent) GAME.netEvent(kind, n); } catch (e) {} }
+  function emit() {}
 
   // ---------- ghost rival: a figure that hops between accounts; its loot follows levels.ghost
   function ghost() {
     var r = S.rival, g = num('ghost.rate', 62);
+    if (!S.took && S.t < 4) return;
     move(r); r.think -= DT;
     if (r.think <= 0 && !r.air && S.sources.length) {
       var s = S.sources[Math.floor(Math.random() * S.sources.length)];
-      hop(r, s.x + 28, s.y - 4); r.think = 2.5 + Math.random() * 4;
+      hop(r, s.x + 30, s.y + 38); r.think = 2.5 + Math.random() * 4;
     }
     r.on = r.air ? null : spotAt(r);
     if (r.on && r.on.kind === 'source') r.stash += g * (1 + num('ghost.wobble', 0.35) * Math.sin(S.t * 0.9)) * 1.15 * DT;
@@ -222,11 +223,13 @@
     if (demo) {
       S.demo -= DT;
       var v = S.sources[S.demo > 2 ? 0 : 1] || S.sources[0];
-      if (S.demo < 3.6 && !a.air && v && !near(a, v)) hop(a, v.x - 22, v.y + 6);
+      if (S.demo < 3.6 && !a.air && v && !near(a, v)) hop(a, v.x - 30, v.y + 38);
       if (S.demo <= 0) { start(true); return; }
     }
     move(a);
-    if (!demo) { if (S.rival.ghost) ghost(); else if (GAME.netStep) try { GAME.netStep(DT, S); } catch (e) {} }
+    if (!demo && S.mode === 'pair') netStep();
+    if (S.closing != null) { if (S.t >= S.closing + 1.2 || S.rival.ghost) end(); return; }
+    if (!demo && S.rival.ghost) ghost();
     // accounts open or shut
     if (S.lock > 0) S.lock -= DT;
     S.sources.forEach(function (s) { if (s.lockT > 0) s.lockT -= DT; s.open = S.lock <= 0 && s.lockT <= 0; });
@@ -282,7 +285,7 @@
     }
     var lt = Math.ceil(left);
     if (lt <= 5 && lt > 0 && lt < S.lastTick) { S.lastTick = lt; sfx('tick'); }
-    if (S.t >= secs) end();
+    if (S.t >= secs) { if (S.mode === 'pair' && !S.rival.ghost) { S.closing = S.t; syncNow(); } else end(); }
   }
 
   // ---------- end of round
@@ -293,19 +296,22 @@
       score: Math.round(S.stash), loot: Math.round(S.stash), rivalLoot: Math.round(r.stash), hits: S.hits, bagsLost: S.bagsLost,
       bagsTackled: S.bagsTackled, tips: S.tips, peakSuspicion: Math.round(S.peak), tries: S.tries, drains: S.drains };
   }
-  function end() {
+  function showEnd() {
     var r = S.rival, mine = Math.round(S.stash), diff = mine - Math.round(r.stash);
-    var res = diff > 0 ? 'win' : diff < 0 ? 'lose' : 'draw';
-    S.phase = diff > 0 ? 'won' : 'over'; S.result = res; sfx(res); rounds++;
-    S.hazards = []; S.carriers = []; S.bait = [];
-    try { if (GAME.report) GAME.report(record(res === 'win' ? 'clear' : res === 'lose' ? 'lost:rival' : 'draw')); } catch (e) {}
-    emit('end', mine);
-    var m = money(Math.abs(diff));
+    var res = diff > 0 ? 'win' : diff < 0 ? 'lose' : 'draw', m = money(Math.abs(diff));
+    S.phase = diff > 0 ? 'won' : 'over'; S.result = res;
     $('endtitle').textContent = say('end_' + res, { margin: m }, res === 'win' ? 'You win by ' + m : res === 'lose' ? 'You lose by ' + m : 'Draw');
     $('endline').textContent = say('end_you', { loot: money(mine) }, 'You ' + money(mine)) + '  ·  ' + say('end_rival', { rivalLoot: money(r.stash) }, 'Rival ' + money(r.stash));
+    var who = res === 'win' ? S.myName : res === 'lose' && !r.ghost ? S.rivalName : '';
     var mail = say('line_' + res, { round: rounds }), from = say('email_from');
-    $('endmail').textContent = mail ? (from ? from + ' ' : '') + mail : '';
+    $('endmail').textContent = (who ? who + '. ' : '') + (mail ? (from ? from + ' ' : '') + mail : '');
     $('endbtn').textContent = say('again', null, 'Go again'); $('endmenu').textContent = say('menu', null, 'Menu');
+    return res;
+  }
+  function end() {
+    rounds++; S.hazards = []; S.carriers = []; S.bait = []; S.closing = null;
+    var res = showEnd(), mine = Math.round(S.stash); sfx(res);
+    try { if (GAME.report) GAME.report(record(res === 'win' ? 'clear' : res === 'lose' ? 'lost:rival' : 'draw')); } catch (e) {}
     $('endnet').textContent = ''; $('end').hidden = false; toast('');
     endAt = performance.now();
     var N = GAME.NET;
@@ -317,12 +323,129 @@
   function showNet(b) {
     if (!b || S.phase === 'play' || S.phase === 'intro') return;
     var out = [];
-    if (b.place && b.of) out.push('You are ' + b.place + ' of ' + b.of + (b.me && b.me.name ? ' · ' + b.me.name : ''));
+    if (b.place && b.of > 1) out.push(say('rank', { rank: b.place, of: b.of }, 'You are #' + b.place + ' of ' + b.of) + (b.me && b.me.name ? '\n' + b.me.name : ''));
     if (b.top && b.top.length) out.push(b.top.slice(0, 5).map(function (r, i) { return (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.loot != null ? r.loot : r.score); }).join('\n'));
     var goal = num('crowdGoal', 0);
     if (goal && typeof b.crowd === 'number') out.push(say('crowd_goal', { total: money(b.crowd), goal: money(goal) }, 'Room: ' + money(b.crowd) + ' / ' + money(goal)));
     $('endnet').textContent = out.join('\n');
   }
+
+  // ---------- pairing: each phone runs its own board; only loot, hop target and two counters cross
+  var P = { on: false, startAt: null, cd: false, code: '', busy: false, rb: 0, rt: 0, ht: -1, timer: 0, lost: false };
+  function net() { var N = window.NET || GAME.NET; return N && N.start && N.sync ? N : null; }
+  function nameFor(seed, p) {
+    var n = DATA.story && DATA.story.names;
+    if (!n || seed == null || !n.rank || !n.condition || !n.relation) return '';
+    var k = (Math.abs(Math.floor(seed)) % 1000000007) + p * 7919;
+    return n.rank[k % n.rank.length] + ' ' + n.condition[(k >> 3) % n.condition.length] + ' ' + n.relation[(k >> 6) % n.relation.length];
+  }
+  function pairShow(title, code, msg, pad) {
+    $('pair').hidden = false; $('menu').hidden = true; $('end').hidden = true;
+    $('pairtitle').textContent = title; $('paircode').textContent = code; $('pairmsg').textContent = msg || ''; $('pad').hidden = !pad;
+    $('pairback').textContent = say('back', null, 'Back');
+  }
+  function pairFail(e) {
+    var bad = e && e.message === 'no_room';
+    P.code = ''; P.busy = false;
+    if (bad) pairShow(say('pair_enter', null, 'Type your rival\'s game number'), '_ _ _', say('pair_bad', null, 'No game with that number.'), true);
+    else { P.on = false; pairShow('', '', say('pair_offline', null, 'Service unavailable. Practise against a ghost instead.'), false); }
+  }
+  function pair(kind) {
+    var N = net();
+    if (!N) { $('menumsg').textContent = say('pair_offline', null, 'Service unavailable. Practise against a ghost instead.'); return; }
+    P.code = ''; P.busy = false; P.cd = false; P.startAt = null;
+    if (kind === 'join') { pairShow(say('pair_enter', null, 'Type your rival\'s game number'), '_ _ _', '', true); return; }
+    pairShow(say('pair_code', null, 'Your game number'), '…', '', false);
+    try {
+      N.start().then(function (r) {
+        if ($('pair').hidden) return;
+        P.on = true; loop();
+        pairShow(say('pair_code', null, 'Your game number'), r.room, say('pair_show', null, 'Tell your rival this number.') + ' ' + say('pair_wait', null, 'Waiting…'), false);
+      }, pairFail);
+    } catch (e) { pairFail(e); }
+  }
+  function digit(d) {
+    if (P.busy) return;
+    if (d === 'x') P.code = P.code.slice(0, -1); else if (P.code.length < 3) P.code += d;
+    $('paircode').textContent = (P.code + '___').slice(0, 3).split('').join(' '); $('pairmsg').textContent = '';
+    if (P.code.length === 3) {
+      P.busy = true; $('pairmsg').textContent = say('pair_wait', null, 'Waiting…');
+      try { net().join(P.code).then(function (r) { P.busy = false; P.on = true; loop(); if (typeof r.startAt === 'number') begin(r.startAt, r.seed); }, pairFail); } catch (e) { pairFail(e); }
+    }
+  }
+  function begin(startAt, seed) {       // both phones start on the server's clock
+    var N = net(), pid = (N.room && N.room.pid) || 1;
+    if (seed == null && N.room) seed = N.room.seed;
+    P.startAt = startAt; P.cd = true; S.swap = pid === 2; tint();
+    S.myName = nameFor(seed, pid); S.rivalName = nameFor(seed, 3 - pid);
+    pairShow((S.myName || say('you', null, 'You')) + ' vs ' + (S.rivalName || say('rival', null, 'Rival')), '3', say('pair_found', null, 'Rival is in. Get ready.'), false);
+    sfx('start');
+  }
+  function pairTick() {
+    if (!P.cd) return;
+    var N = net(), el = N.now() - P.startAt;
+    if (el < 0) { $('paircode').textContent = Math.ceil(-el / 1000); return; }
+    P.cd = false; P.rb = 0; P.rt = 0; P.ht = -1; P.lost = false;
+    play('pair'); S.t = el / 1000; loop();
+  }
+  function payload() {
+    var a = S.actor, live = S.mode === 'pair' && S.phase !== 'intro';
+    return { loot: live ? Math.round(S.stash) : 0, hx: +(a.tx / W).toFixed(3), hy: +((a.ty - TOP) / (H - TOP - BOT)).toFixed(3),
+      ht: live ? S.hopAt : 0, bags: live ? S.bagsLost : 0, tips: live ? S.tips : 0 };
+  }
+  function syncNow() {
+    var N = net(); if (!N || !P.on) return;
+    try { N.sync(payload()).then(heard, function () {}); } catch (e) {}
+  }
+  function loop() {
+    clearTimeout(P.timer); if (!P.on) return;
+    var fast = S.mode === 'pair' && S.phase === 'play';
+    P.timer = setTimeout(function () { syncNow(); loop(); }, fast ? num('sync.paired', 500) : num('sync.idle', 2000));
+  }
+  function heard(res) {
+    if (!res || !P.on) return;
+    var r = S.rival, rv = res.rival, live = S.mode === 'pair' && S.phase === 'play';
+    if (typeof res.startAt === 'number' && res.startAt !== P.startAt && !live) { begin(res.startAt, res.seed); return; }
+    if (S.mode !== 'pair' || S.phase === 'intro' || P.cd) return;
+    var gone = !rv || rv.age > num('sync.lostAfter', 5000);
+    if (live) {
+      if (gone && S.t > 3 && !P.lost) { P.lost = true; r.ghost = true; r.connected = false; toast(say('pair_left', null, 'Rival left. A ghost took over.'), 3); $('rivname').textContent = say('ghost', null, 'Ghost'); }
+      if (!gone && P.lost) { P.lost = false; r.ghost = false; r.connected = true; $('rivname').textContent = S.rivalName || say('rival', null, 'Rival'); }
+    }
+    if (!rv || P.lost) return;
+    if (live || rv.loot !== Math.round(r.stash)) r.stash = Math.max(live ? 0 : r.stash, rv.loot);
+    if (!live) { showEnd(); return; }
+    r.connected = true;
+    if (rv.ht > 0 && rv.ht !== P.ht && rv.hx != null) {
+      P.ht = rv.ht; var p = px({ x: rv.hx, y: rv.hy }), sp = null;
+      S.spots.forEach(function (o) { if (Math.hypot(o.x - p.x, o.y - p.y) < 62) sp = o; });
+      if (sp) hop(r, sp.x + 30, sp.y + 38); else hop(r, p.x, p.y);
+    }
+    while (rv.bags > P.rb) { P.rb++; gift(Math.max(50, Math.min(Math.max(rv.loot * num('hit.share', 0.3), num('hit.min', 150)), num('hit.max', 1500)))); }
+    while (rv.tips > P.rt) { P.rt++; toast(say('tip_incoming', null, 'Rival sent a checkbox!')); launch('captcha'); }
+  }
+  function netStep() {
+    var N = net(), r = S.rival;
+    if (N && P.startAt != null) S.t = Math.max(0, (N.now() - P.startAt) / 1000);
+    if (!r.ghost) { move(r); r.on = r.air ? null : spotAt(r); }
+  }
+  function leave() { P.on = false; P.cd = false; clearTimeout(P.timer); try { var N = net(); if (N && N.leave) N.leave(); } catch (e) {} S.myName = S.rivalName = ''; }
+  function rematch() {
+    var N = net();
+    if (!N || !N.again || !P.on) { leave(); play('ghost'); return; }
+    pairShow('', '…', say('pair_wait', null, 'Waiting…'), false);
+    try { N.again().then(function (r) { if (typeof r.startAt === 'number' && r.startAt !== P.startAt) begin(r.startAt, r.seed); }, function () { leave(); play('ghost'); }); } catch (e) { leave(); play('ghost'); }
+  }
+  (function () {
+    var pad = $('pad');
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'x'].forEach(function (d) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = d === 'x' ? '⌫' : d;
+      if (!d) b.style.visibility = 'hidden'; else b.addEventListener('click', function () { digit(d); });
+      pad.appendChild(b);
+    });
+  })();
+  $('pairback').addEventListener('click', function () { leave(); menu(); });
+  GAME._P = P;
 
   // ---------- draw
   function hud() {
@@ -382,15 +505,16 @@
         hx += Math.sin(t * 60) * 3;
         ctx.strokeStyle = C.warn; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(h.x + h.dx * 900, h.y + h.dy * 900); ctx.stroke(); ctx.setLineDash([]);
       }
-      if (h.kind === 'captcha' && h.state === 'warn' && flash) { ctx.strokeStyle = C.warn; ctx.lineWidth = 5; rr(h.target.x - 64, h.target.y - 49, 128, 98, 16); ctx.stroke(); }
+      if (h.kind === 'captcha' && (h.state === 'come' || flash)) { ctx.strokeStyle = C.warn; ctx.lineWidth = 5; rr(h.target.x - 64, h.target.y - 49, 128, 98, 16); ctx.stroke(); }
       ctx.fillStyle = C.card; ctx.strokeStyle = C.warn; ctx.lineWidth = 2; rr(hx - 26, hy - 26, 52, 52, 10); ctx.fill(); ctx.stroke();
       sprite(h.kind, hx, hy, 44, C.warn);
     }
     for (i = 0; i < S.carriers.length; i++) {
       var c = S.carriers[i];
-      ctx.fillStyle = c.own ? C.warn : C.gold; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(c.x, c.y, 40, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-      ctx.strokeStyle = c.own ? C.warn : C.gold; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(c.x, c.y, 40, -1.57, -1.57 + 6.283 * Math.max(0, c.t / c.T)); ctx.stroke();
-      sprite('bag', c.x, c.y + Math.sin(t * 16) * 3, 50, C.gold);
+      ctx.fillStyle = c.own ? C.warn : C.gold; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(c.x, c.y, 46, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.own ? C.warn : C.gold; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(c.x, c.y, 46, -1.57, -1.57 + 6.283 * Math.max(0, c.t / c.T)); ctx.stroke();
+      sprite('bag', c.x, c.y + Math.sin(t * 16) * 3, 66, C.gold);
+      text(c.own ? say('bag_tap', null, 'Tap it!') : say('bag_steal', null, 'Grab it!'), c.x, c.y - 56, '800 15px system-ui', C.ink);
       text(money(c.holds), c.x, c.y + 54, '800 14px system-ui', C.ink);
     }
     hud();
@@ -401,7 +525,7 @@
   function frame(now) {
     acc += Math.min(0.1, (now - last) / 1000 || 0); last = now;
     while (acc >= DT) { step(); acc -= DT; }
-    draw(); requestAnimationFrame(frame);
+    pairTick(); draw(); requestAnimationFrame(frame);
   }
 
   // ---------- input: one tap
@@ -411,30 +535,25 @@
     if (tg === 'BUTTON' || tg === 'INPUT') return;
     e.preventDefault();
     if (!$('pair').hidden) return;
-    if (S.phase === 'intro') { play('ghost'); return; }           // a tap skips the demo into practice
+    if (S.phase === 'intro') { leave(); play('ghost'); return; }           // a tap skips the demo into practice
     if (S.phase !== 'play') return;
-    var x = e.clientX, y = e.clientY, best = null, bd = 58, i;
+    var x = e.clientX, y = e.clientY, best = null, bd = 66, i;
     for (i = 0; i < S.carriers.length; i++) { var d = Math.hypot(S.carriers[i].x - x, S.carriers[i].y - y); if (d < bd) { bd = d; best = S.carriers[i]; } }
     if (best) { grab(best); return; }
     bd = 74;
     S.spots.forEach(function (o) { if (o.kind === 'bait' && !S.bait.length) return; var d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } });
-    if (best) { x = best.x - 22; y = best.y + 6; }
-    hop(S.actor, x, y); sfx('hop');
+    if (best) { x = best.x - 30; y = best.y + 38; }
+    hop(S.actor, x, y); sfx('hop'); S.hopAt = Math.round(S.t * 1000);
   }
   window.addEventListener('pointerdown', tap, { passive: false });
-  $('bghost').addEventListener('click', function () { play('ghost'); });
-  function pair(kind) {
-    if (GAME.pair) { try { GAME.pair(kind); return; } catch (e) {} }
-    $('menumsg').textContent = say('pair_offline', null, 'Service unavailable. Practise against a ghost instead.');
-  }
+  $('bghost').addEventListener('click', function () { leave(); play('ghost'); });
   $('bstart').addEventListener('click', function () { pair('start'); });
   $('bjoin').addEventListener('click', function () { pair('join'); });
   $('endbtn').addEventListener('click', function () {
     if (performance.now() - endAt < 400) return;
-    if (S.mode === 'pair' && GAME.rematch) { try { GAME.rematch(); return; } catch (e) {} }
-    play('ghost');
+    if (S.mode === 'pair') rematch(); else play('ghost');
   });
-  $('endmenu').addEventListener('click', function () { if (performance.now() - endAt > 400) menu(); });
+  $('endmenu').addEventListener('click', function () { if (performance.now() - endAt > 400) { leave(); menu(); } });
   function muteShow() { var A = GAME.AUDIO; $('mute').hidden = !A || !A.mute; $('mute').textContent = A && A.muted ? '🔇' : '🔊'; }
   $('mute').addEventListener('click', function () { var A = GAME.AUDIO; try { if (A && A.mute) A.mute(!A.muted); } catch (e) {} muteShow(); });
   muteShow();
