@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e19' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e20' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -84,7 +84,7 @@
   function coach(id, fb) { if (coached[id]) return false; coached[id] = 1; toast(say(id, null, fb), 3.2); return true; }
 
   function start(demo) {
-    S.t = 0; S.exposure = 0; S.floor = 0; S.lock = 0; S.peak = 0; S.took = false; S.stash = 0; S.safe = 0; S.shake = 0; S.pop = 0; S.taking = null; S.closing = null; S.hopAt = 0;
+    S.t = 0; S.exposure = 0; S.floor = 0; S.lock = 0; S.peak = 0; S.took = false; S.stash = 0; S.safe = 0; S.shake = 0; S.pop = 0; S.taking = null; S.closing = null; S.hopAt = 0; S.leftAt = null;
     S.hits = S.lost = S.wonBack = S.bagsLost = S.bagsTackled = S.tips = 0;
     S.tries = { captcha: { launched: 0, landed: 0 }, otp: { launched: 0, landed: 0 } }; S.drains = {}; S.lastTick = 99;
     S.hazT = null; S.tipNext = num('tip.first', 8); S.gHit = num('ghost.hitEvery', 13); S.gTip = num('ghost.tipEvery', 17); S.lastOn = null;
@@ -224,7 +224,9 @@
   function aiLoot() {
     var secs = num('round.secs', 60), u = Math.max(0, Math.min(1, S.t / secs)), sd = S.seed || 1;
     var rnd = ((Math.abs(Math.floor(sd)) % 233280) * 9301 + 49297) % 233280 / 233280;
-    var total = (pair2() ? num('ai.totalPair', 4600) : num('ai.totalSolo', 2400)) * (1 + num('ai.swing', 0.12) * (rnd * 2 - 1));
+    var solo = num('ai.totalSolo', 2400), both = num('ai.totalPair', 4600);
+    // partner gone: the AI's target shrinks to solo plus the pair's extra for the share of the round they were there
+    var total = (!pair2() ? solo : S.leftAt != null ? solo + (both - solo) * Math.min(1, S.leftAt / secs) : both) * (1 + num('ai.swing', 0.12) * (rnd * 2 - 1));
     var curve = Math.pow(Math.max(0, Math.min(1, (S.t - 2) / (secs - 2))), 1.3);   // nothing for 2 s, behind the straight line, catches up late
     return Math.max(0, total * curve - num('ai.tipHit', 150) * (S.tips + (pair2() ? P.rt : 0)));
   }
@@ -441,8 +443,8 @@
     if (S.mode !== 'pair' || S.phase === 'intro' || P.cd) return;
     var gone = !rv || rv.age > num('sync.lostAfter', 5000);
     if (live) {
-      if (gone && S.t > 3 && !P.lost) { P.lost = true; r.connected = false; r.on = null; toast(say('pair_left', null, 'Partner left. Carry on alone.'), 3); }
-      if (!gone && P.lost) { P.lost = false; r.connected = true; }
+      if (gone && S.t > 3 && !P.lost) { P.lost = true; S.leftAt = Math.max(0, S.t - num('sync.lostAfter', 5000) / 1000); r.connected = false; r.on = null; toast(say('pair_left', null, 'Partner left. Carry on alone.'), 3); }
+      if (!gone && P.lost) { P.lost = false; S.leftAt = null; r.connected = true; }
     }
     if (!rv || P.lost) return;
     if (live || rv.loot !== Math.round(r.stash)) r.stash = Math.max(live ? 0 : r.stash, rv.loot);
