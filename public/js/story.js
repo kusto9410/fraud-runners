@@ -26,7 +26,7 @@ DATA.story = {
     pair_bad: 'No crew with that number. Check it and try again.',
     pair_full: 'That crew already has two crooks.',
     pair_offline: 'No signal. Practise vs the AI instead.',
-    pair_left: 'Partner left. A stand-in covers for them.',
+    pair_left: 'Partner left. You vs the AI now.',
     back: 'Back',
     countdown_go: 'Go',
 
