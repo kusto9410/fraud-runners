@@ -111,7 +111,7 @@ window.GAME = window.GAME || {};
       tone(c, { type: 'triangle', f0: 2093, dur: 0.1, vol: 0.16, at: 0.2, attack: 0.003 });
       tone(c, { type: 'triangle', f0: 2637, dur: 0.26, vol: 0.18, at: 0.27, attack: 0.003 });
     } },
-    escaped: { label: 'Bag escaped to the rival (cheeky wah-wah down)', gap: 0.3, make: function (c) {
+    escaped: { label: 'Bag got away (cheeky wah-wah down)', gap: 0.3, make: function (c) {
       [[466, 415], [392, 311]].forEach(function (n, i) {
         var at = i * 0.2, d = i ? 0.3 : 0.17;
         tone(c, { type: 'sawtooth', f0: n[0], f1: n[1], dur: d, vol: 0.09, at: at, attack: 0.03 });
@@ -134,13 +134,13 @@ window.GAME = window.GAME || {};
       tone(c, { type: 'sawtooth', f0: 784, dur: 0.3, vol: 0.08, attack: 0.01 });
       tone(c, { type: 'triangle', f0: 1047, dur: 0.32, vol: 0.16, attack: 0.01 });
     } },
-    tip: { label: 'Tip-off sent to the rival (cheeky spring boing)', gap: 0.15, make: function (c) {
+    tip: { label: 'Tip-off hits the AI (cheeky spring boing)', gap: 0.15, make: function (c) {
       tone(c, { type: 'triangle', f0: 330, f1: 990, dur: 0.09, vol: 0.2, attack: 0.004 });
       tone(c, { type: 'triangle', f0: 520, f1: 1320, dur: 0.09, vol: 0.2, at: 0.09, attack: 0.004 });
       tone(c, { type: 'square', f0: 1760, dur: 0.12, vol: 0.06, at: 0.18, attack: 0.004 });
       tone(c, { f0: 1760, dur: 0.16, vol: 0.14, at: 0.18, attack: 0.004 });
     } },
-    win: { label: 'You win the round (brassy sting)', gap: 1, make: function (c) {
+    win: { label: 'Crew beats the AI (brassy sting)', gap: 1, make: function (c) {
       // ta-ta-ta-TAAA: saw + square stacked like a small brass section
       [[392, 0, 0.1], [392, 0.11, 0.1], [392, 0.22, 0.1], [523, 0.33, 0.6]].forEach(function (n) {
         var long = n[2] > 0.3;
@@ -156,7 +156,7 @@ window.GAME = window.GAME || {};
         tone(c, { f0: f, dur: 0.07, vol: 0.05, at: 0.5 + i * 0.07, attack: 0.003 });
       });
     } },
-    lose: { label: 'Rival wins the round (sad trombone wah-wah-waaah)', gap: 1, make: function (c) {
+    lose: { label: 'The AI out-steals the crew (sad trombone wah-wah-waaah)', gap: 1, make: function (c) {
       [[370, 349, 0.22], [349, 330, 0.22], [330, 311, 0.22], [311, 208, 0.7]].forEach(function (n, i) {
         var at = i * 0.25;
         tone(c, { type: 'sawtooth', f0: n[0], f1: n[1], dur: n[2], vol: 0.1, at: at, attack: 0.04 });
