@@ -45,7 +45,7 @@ DATA.story = {
     time: 'Time',
     chequing: 'Chequing (mostly fees)',
     savings: 'Savings (since 2019)',
-    vault: 'Vault (richest, most watched)',
+    vault: 'Vault (most watched)',
     terms: 'Terms & Conditions',
     tip: 'Cashback 0.1%',
     captcha: 'I\'m not a robot',
@@ -53,7 +53,7 @@ DATA.story = {
     bag: 'Reversing…',
     empty: 'Balance: nil',
     // optional small grey line under these two cards
-    terms_note: 'wait here: lowers Suspicion',
+    terms_note: 'lowers Suspicion',
     tip_note: 'tap: stalls your rival',
 
     // ---- first-round notes: one at a time, when the rule first matters ----
