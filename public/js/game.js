@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e11' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e12' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -98,7 +98,7 @@
     $('xlabel').textContent = say('suspicion', null, 'Suspicion');
     $('goal').textContent = say('goal', { secs: num('round.secs', 60) }, 'Steal more than your rival.');
     toast('');
-    if (!demo) { sfx('start'); if (!coached.coach_hop) coach('coach_hop', 'Tap an account to drain it.'); }
+    if (!demo) { sfx('start'); toast(say('coach_hop', null, 'Tap an account to drain it.'), 3.2); }
   }
   function menu() {
     S.mode = 'ghost'; S.swap = false; start(true);
@@ -384,7 +384,11 @@
     if (seed == null && N.room) seed = N.room.seed;
     P.startAt = startAt; P.cd = true; S.swap = pid === 2; tint();
     S.myName = nameFor(seed, pid); S.rivalName = nameFor(seed, 3 - pid);
-    pairShow((S.myName || say('you', null, 'You')) + ' vs ' + (S.rivalName || say('rival', null, 'Rival')), '3', say('pair_found', null, 'Rival is in. Get ready.'), false);
+    pairShow('', '3', say('pair_found', null, 'Rival is in. Get ready.'), false);
+    var pt = $('pairtitle'), me = document.createElement('span'), them = document.createElement('span');
+    me.textContent = say('you', null, 'You') + (S.myName ? ' · ' + S.myName : ''); me.style.color = 'var(--you)';
+    them.textContent = S.rivalName || say('rival', null, 'Rival'); them.style.color = 'var(--rival)';
+    pt.appendChild(me); pt.appendChild(document.createTextNode(' vs ')); pt.appendChild(them);
     sfx('start');
   }
   function pairTick() {
