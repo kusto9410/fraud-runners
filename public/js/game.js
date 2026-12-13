@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e13' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e14' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -305,7 +305,7 @@
     $('endline').textContent = say('end_you', { loot: money(mine) }, 'You ' + money(mine)) + '  ·  ' + say('end_rival', { rivalLoot: money(r.stash) }, 'Rival ' + money(r.stash));
     var who = S.mode !== 'pair' ? '' : res === 'win' ? S.myName : res === 'lose' ? S.rivalName : '';
     var mail = say('line_' + res, { round: rounds }), from = say('email_from');
-    $('endmail').textContent = (who ? who + '. ' : '') + (mail ? (from ? from + ' ' : '') + mail : '');
+    $('endmail').textContent = mail ? (from ? from + ' ' : '') + mail : '';
     $('endbtn').textContent = say('again', null, 'Go again'); $('endmenu').textContent = say('menu', null, 'Menu');
     return res;
   }
@@ -325,7 +325,7 @@
     if (!b || S.phase === 'play' || S.phase === 'intro') return;
     var out = [];
     if (b.me && b.me.name) S.serverName = b.me.name;
-    if (b.place && b.of > 1) out.push(say('rank', { rank: b.place, of: b.of }, 'You are #' + b.place + ' of ' + b.of) + (b.me && b.me.name ? '\n' + b.me.name : ''));
+    if (b.place && b.of > 1) out.push(say('rank', { rank: b.place, of: b.of }, 'You are #' + b.place + ' of ' + b.of) + (b.me && b.me.name ? '\n' + say('board_name', { name: b.me.name }, 'On the board you are ' + b.me.name) : ''));
     if (b.top && b.top.length) out.push(b.top.slice(0, 5).map(function (r, i) { return (b.me && b.me.name && r.name === b.me.name ? '▶ ' : '') + (i + 1) + '. ' + (r.name || '—') + '  ' + money(r.loot != null ? r.loot : r.score); }).join('\n'));
     var goal = num('crowdGoal', 0);
     $('endnet').textContent = out.join('\n');
