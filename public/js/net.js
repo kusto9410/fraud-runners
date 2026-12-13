@@ -12,7 +12,9 @@
 //   Pairing calls reject with Error('no_room' | 'timeout' | 'down' | 'no_run'): the engine then offers the ghost.
 //
 //   NET.scores(opt)    -> Promise board or null; never rejects. Hide the board, bar and name when null.
-//                         { players, plays, total, crowd, top: [{ name, score, loot }], all, me: { name }, place, of }
+//                         { players, plays, total, crowd, top: [{ name, score, loot }], all, me: { name }, place, of,
+//                           goal, emptied, bank, inBank }  goal = DATA.levels.crowdGoal; emptied = banks emptied so far;
+//                           bank = emptied + 1; inBank = crowd % goal (progress in the bank being drained now)
 //                         scores() asks at most every ten seconds (in play); scores({ fresh: true }) asks now (end screen, once).
 //   NET.submit({ loot })  after a round: remembers my best loot, so `place` is right. Sends nothing (telemetry.js sends the record).
 //   NET.rank(board, myBest) -> { rank, of } or null
@@ -99,6 +101,10 @@
   function dress(b) {
     if (!b || typeof b.players !== 'number' || !Array.isArray(b.all) || !Array.isArray(b.top)) return null;
     b.crowd = b.total || 0;
+    // The room's bank: when the crowd empties one, the total carries on into the next ("bank no. 2").
+    var goal = 0; try { goal = +window.DATA.levels.crowdGoal || 0; } catch (e) {}
+    b.goal = goal; b.emptied = goal > 0 ? Math.floor(b.crowd / goal) : 0;   // banks emptied so far
+    b.bank = b.emptied + 1; b.inBank = goal > 0 ? b.crowd % goal : b.crowd;  // which bank is being drained, and how far
     b.top.forEach(function (t) { t.loot = t.score; });
     var p = rank(b, best);
     b.place = p ? p.rank : null; b.of = p ? p.of : b.players;
