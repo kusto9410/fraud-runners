@@ -12,7 +12,7 @@ window.DATA = window.DATA || {};
   var MIX = {
     master: 0.9,
     sfx: 2.2,
-    music: 0.25,
+    music: 0.34,
     duckTo: 0.3,
     ids: {
       drain:   { level: 0.5 },
@@ -36,7 +36,7 @@ window.DATA = window.DATA || {};
   // Tracks: file is relative to the page. No file, no download, no sound.
   var TRACKS = {
     // The file holds 0.3 s before the loop and 0.3 s after it; the loop itself is 8 bars.
-    hold: { label: 'Fort Nocks hold music (lobby bossa loop)', file: 'sound/hold.mp3', loopStart: 0.3, loopLen: 17.780 }
+    heist: { label: 'Fort Nocks heist caper (pizzicato loop)', file: 'sound/heist.mp3', loopStart: 0.3, loopLen: 16.001 }
   };
 
   var ctx = null, master = null, sfx = null, music = null, inputs = {};
