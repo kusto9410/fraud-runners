@@ -9,7 +9,7 @@ DATA.story = {
     // ---- title screen ---------------------------------------------------
     title: 'Fraud Runners',
     premise: 'Two crooks. One crew. One AI.',
-    reason: 'His Serene Highness also emailed an AI. Out-steal it.',
+    reason: 'His Serene Highness also emailed an AI.',
     goal: 'Out-steal the AI. Together.',
     btn_start: 'Start a crew',
     btn_join: 'Join a crew',
