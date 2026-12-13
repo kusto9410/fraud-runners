@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e17' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e18' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -225,7 +225,7 @@
     var secs = num('round.secs', 60), u = Math.max(0, Math.min(1, S.t / secs)), sd = S.seed || 1;
     var rnd = ((Math.abs(Math.floor(sd)) % 233280) * 9301 + 49297) % 233280 / 233280;
     var total = (pair2() ? num('ai.totalPair', 4600) : num('ai.totalSolo', 2400)) * (1 + num('ai.swing', 0.12) * (rnd * 2 - 1));
-    var curve = u + 0.05 * Math.sin(u * 12.566 + rnd * 6.283) - 0.05 * Math.sin(rnd * 6.283) * (1 - u);
+    var curve = Math.pow(Math.max(0, Math.min(1, (S.t - 2) / (secs - 2))), 1.3);   // nothing for 2 s, behind the straight line, catches up late
     return Math.max(0, total * curve - num('ai.tipHit', 150) * (S.tips + (pair2() ? P.rt : 0)));
   }
 
