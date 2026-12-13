@@ -27,6 +27,7 @@ window.DATA = window.DATA || {};
       tackle:  { level: 1.0,  duck: 0.4 },
       hit:     { level: 0.9, duck: 0.6 },
       escaped: { level: 1.0,  duck: 0.7 },
+      emptied: { level: 1.25, duck: 1.8 },
       draw:    { level: 1.15, duck: 1.4 },
       win:     { level: 1.25, duck: 1.8 },
       lose:    { level: 1.5, duck: 1.8 }
