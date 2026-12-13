@@ -100,6 +100,8 @@ DATA.story = {
     // Without round, say() picks one at random.
     rank: 'Today\'s raids: you are #{rank} of {of}',
     crowd: 'This room has drained',
+    crowd_add: 'This round added {loot}',
+    crowd_done: 'Fort Nocks is empty. We apologise for the inconvenience.',
     crowd_goal: 'All players today: {total} of {goal} drained',
     email_from: 'His Serene Highness writes:',
     line_win: [
