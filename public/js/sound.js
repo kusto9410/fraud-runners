@@ -91,20 +91,27 @@ window.GAME = window.GAME || {};
         tone(c, { f0: pair[1], dur: 0.06, vol: 0.07, at: i * 0.085, attack: 0.004 });
       });
     } },
-    hit: { label: 'Caught, bag walks off (card-declined bonk)', gap: 0.2, make: function (c) {
-      tone(c, { type: 'triangle', f0: 233, f1: 220, dur: 0.12, vol: 0.24, attack: 0.005 });
-      tone(c, { type: 'triangle', f0: 175, f1: 160, dur: 0.22, vol: 0.26, at: 0.13, attack: 0.005 });
-      tone(c, { f0: 90, f1: 60, dur: 0.14, vol: 0.2 });
+    hit: { label: 'Caught, bag knocked loose (fat cartoon thwack)', gap: 0.2, make: function (c) {
+      noise(c, { filter: 'lowpass', f0: 3200, f1: 300, dur: 0.12, vol: 0.34 });
+      tone(c, { f0: 210, f1: 45, dur: 0.24, vol: 0.4, attack: 0.003 });
+      tone(c, { type: 'square', f0: 140, f1: 70, dur: 0.1, vol: 0.1, attack: 0.003 });
+      // dizzy wobble after the smack
+      tone(c, { type: 'triangle', f0: 520, f1: 330, dur: 0.09, vol: 0.12, at: 0.14 });
+      tone(c, { type: 'triangle', f0: 470, f1: 290, dur: 0.11, vol: 0.1, at: 0.24 });
     } },
-    tackle: { label: 'Bag tackled back (thud + deposit ching)', gap: 0.1, make: function (c) {
-      noise(c, { filter: 'lowpass', f0: 700, f1: 200, dur: 0.07, vol: 0.2 });
-      tone(c, { f0: 1568, dur: 0.1, vol: 0.15, at: 0.06, attack: 0.003 });
-      tone(c, { f0: 2093, dur: 0.26, vol: 0.17, at: 0.13, attack: 0.003 });
+    tackle: { label: 'Bag snatched back (slide whistle up + ching)', gap: 0.1, make: function (c) {
+      noise(c, { filter: 'lowpass', f0: 900, f1: 250, dur: 0.06, vol: 0.2 });
+      tone(c, { f0: 380, f1: 1900, dur: 0.2, vol: 0.24, attack: 0.01 });
+      tone(c, { type: 'triangle', f0: 760, f1: 3800, dur: 0.2, vol: 0.05, attack: 0.01 });
+      tone(c, { type: 'triangle', f0: 2093, dur: 0.1, vol: 0.16, at: 0.2, attack: 0.003 });
+      tone(c, { type: 'triangle', f0: 2637, dur: 0.26, vol: 0.18, at: 0.27, attack: 0.003 });
     } },
-    escaped: { label: 'Bag escaped to the rival (transfer sliding away)', gap: 0.3, make: function (c) {
-      tone(c, { type: 'triangle', f0: 620, f1: 190, dur: 0.32, vol: 0.18 });
-      noise(c, { f0: 2400, f1: 600, q: 1.5, dur: 0.3, vol: 0.04 });
-      tone(c, { type: 'triangle', f0: 175, f1: 150, dur: 0.16, vol: 0.16, at: 0.3 });
+    escaped: { label: 'Bag escaped to the rival (cheeky wah-wah down)', gap: 0.3, make: function (c) {
+      [[466, 415], [392, 311]].forEach(function (n, i) {
+        var at = i * 0.2, d = i ? 0.3 : 0.17;
+        tone(c, { type: 'sawtooth', f0: n[0], f1: n[1], dur: d, vol: 0.09, at: at, attack: 0.03 });
+        tone(c, { type: 'triangle', f0: n[0], f1: n[1], dur: d, vol: 0.2, at: at, attack: 0.03 });
+      });
     } },
     lockdown: { label: 'Accounts frozen (dull thunk)', gap: 0.5, make: function (c) {
       tone(c, { f0: 130, f1: 48, dur: 0.3, vol: 0.34 });
@@ -119,25 +126,34 @@ window.GAME = window.GAME || {};
       tone(c, { f0: 659, dur: 0.14, vol: 0.16 });
       tone(c, { f0: 988, dur: 0.3, vol: 0.18, at: 0.13 });
     } },
-    tip: { label: 'Tip-off taken (notification sparkle)', gap: 0.15, make: function (c) {
-      [988, 1319, 1760].forEach(function (f, i) {
-        tone(c, { f0: f, dur: 0.12, vol: 0.12, at: i * 0.05, attack: 0.004 });
+    tip: { label: 'Tip-off sent to the rival (cheeky spring boing)', gap: 0.15, make: function (c) {
+      tone(c, { type: 'triangle', f0: 330, f1: 990, dur: 0.09, vol: 0.2, attack: 0.004 });
+      tone(c, { type: 'triangle', f0: 520, f1: 1320, dur: 0.09, vol: 0.2, at: 0.09, attack: 0.004 });
+      tone(c, { type: 'square', f0: 1760, dur: 0.12, vol: 0.06, at: 0.18, attack: 0.004 });
+      tone(c, { f0: 1760, dur: 0.16, vol: 0.14, at: 0.18, attack: 0.004 });
+    } },
+    win: { label: 'You win the round (brassy sting)', gap: 1, make: function (c) {
+      // ta-ta-ta-TAAA: saw + square stacked like a small brass section
+      [[392, 0, 0.1], [392, 0.11, 0.1], [392, 0.22, 0.1], [523, 0.33, 0.6]].forEach(function (n) {
+        var long = n[2] > 0.3;
+        tone(c, { type: 'sawtooth', f0: n[0], dur: n[2], vol: 0.13, at: n[1], attack: 0.015 });
+        tone(c, { type: 'square', f0: n[0] * 2, dur: n[2], vol: 0.05, at: n[1], attack: 0.015 });
+        tone(c, { type: 'triangle', f0: n[0], dur: n[2], vol: 0.16, at: n[1], attack: 0.01 });
+        if (long) {
+          tone(c, { type: 'sawtooth', f0: 659, dur: n[2], vol: 0.09, at: n[1], attack: 0.02 });
+          tone(c, { type: 'sawtooth', f0: 784, dur: n[2], vol: 0.08, at: n[1], attack: 0.02 });
+        }
+      });
+      [2093, 2637, 3136, 3520].forEach(function (f, i) { // coins landing
+        tone(c, { f0: f, dur: 0.07, vol: 0.05, at: 0.5 + i * 0.07, attack: 0.003 });
       });
     } },
-    win: { label: 'You win the round (payment-approved fanfare)', gap: 1, make: function (c) {
-      [523, 659, 784, 1047].forEach(function (f, i) {
-        tone(c, { type: 'triangle', f0: f, dur: i === 3 ? 0.5 : 0.15, vol: 0.2, at: i * 0.1 });
+    lose: { label: 'Rival wins the round (sad trombone wah-wah-waaah)', gap: 1, make: function (c) {
+      [[370, 349, 0.22], [349, 330, 0.22], [330, 311, 0.22], [311, 208, 0.7]].forEach(function (n, i) {
+        var at = i * 0.25;
+        tone(c, { type: 'sawtooth', f0: n[0], f1: n[1], dur: n[2], vol: 0.1, at: at, attack: 0.04 });
+        tone(c, { type: 'triangle', f0: n[0], f1: n[1], dur: n[2], vol: 0.2, at: at, attack: 0.04 });
       });
-      tone(c, { f0: 784, dur: 0.5, vol: 0.1, at: 0.3 });
-      [2093, 2637, 3136, 2637, 3520].forEach(function (f, i) { // coins landing
-        tone(c, { f0: f, dur: 0.07, vol: 0.05, at: 0.38 + i * 0.07, attack: 0.003 });
-      });
-    } },
-    lose: { label: 'Rival wins the round (polite falling notes)', gap: 1, make: function (c) {
-      [392, 370, 349].forEach(function (f, i) {
-        tone(c, { type: 'triangle', f0: f, f1: f * 0.97, dur: 0.2, vol: 0.2, at: i * 0.19 });
-      });
-      tone(c, { type: 'triangle', f0: 330, f1: 247, dur: 0.6, vol: 0.2, at: 0.57, attack: 0.02 });
     } },
     draw: { label: 'Dead heat, a draw (two level notes)', gap: 1, make: function (c) {
       tone(c, { type: 'triangle', f0: 587, dur: 0.2, vol: 0.2 });
