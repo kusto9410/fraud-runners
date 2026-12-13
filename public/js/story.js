@@ -9,7 +9,7 @@ DATA.story = {
     // ---- title screen ---------------------------------------------------
     title: 'Fraud Runners',
     premise: 'Two crooks. One bank. {secs} seconds.',
-    reason: 'His Serene Highness will name ONE heir.',
+    reason: 'His Serene Highness will name ONE heir: whoever brings more.',
     goal: 'Steal more than your rival in {secs} seconds.',
     btn_start: 'Start a game',
     btn_join: 'Join a game',
@@ -36,6 +36,11 @@ DATA.story = {
     bank: 'Fort Nocks',
     loot: 'Loot',
     suspicion: 'Suspicion',
+    exposure: 'Suspicion',
+    frozen: 'Frozen',
+    lock: 'Frozen for your protection. Wait on Terms.',
+    nopair: 'Service unavailable. Practise against a ghost instead.',
+    hint: 'Tap an account to drain it.',
     time: 'Time',
     chequing: 'Chequing (mostly fees)',
     savings: 'Savings (since 2019)',
@@ -48,7 +53,7 @@ DATA.story = {
     empty: 'Balance: nil',
     // optional small grey line under these two cards
     terms_note: 'last read: never',
-    tip_note: 'limited time',
+    tip_note: 'tap: stalls your rival',
 
     // ---- first-round notes: one at a time, when the rule first matters ----
     coach_hop: 'Tap an account to drain it.',
@@ -90,6 +95,7 @@ DATA.story = {
     // ---- end of round: the prince's emails. In order: pass { round: n }
     // (rounds played, from 1) and each round reads sloppier; the last repeats.
     // Without round, say() picks one at random.
+    rank: 'Today\'s raids: you are #{rank} of {of}',
     crowd: 'This room has drained',
     crowd_goal: '{total} of {goal}',
     email_from: 'From: His Serene Highness',
