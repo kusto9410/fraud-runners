@@ -67,17 +67,22 @@ window.GAME = window.GAME || {};
       noise(c, { filter: 'highpass', f0: 2600, dur: 0.02, vol: 0.07 });
       tone(c, { f0: 520, f1: 780, dur: 0.07, vol: 0.14, attack: 0.004 });
     } },
-    drain: { label: 'Draining an account (coin-counter purr, climbs)', gap: 0.07, make: function (c) {
-      // A climbing counter scale, so a long drain sounds like a balance running up.
+    drain: { label: 'Draining an account (coins clattering, climbing)', gap: 0.075, make: function (c) {
+      // Two metallic partials per coin, pitch climbing so a long drain runs upward.
       var steps = [1, 1.122, 1.26, 1.335, 1.498, 1.682];
-      var f = 1175 * steps[coinStep % steps.length];
+      var f = 1400 * steps[coinStep % steps.length] * (0.96 + Math.random() * 0.08);
       coinStep++;
-      noise(c, { filter: 'highpass', f0: 5000, dur: 0.015, vol: 0.04 });
-      tone(c, { f0: f, dur: 0.06, vol: 0.11, attack: 0.003 });
+      noise(c, { filter: 'highpass', f0: 4500, dur: 0.02, vol: 0.07 });
+      tone(c, { type: 'triangle', f0: f, dur: 0.07, vol: 0.13, attack: 0.002 });
+      tone(c, { f0: f * 2.76, dur: 0.05, vol: 0.06, attack: 0.002 });
+      tone(c, { type: 'triangle', f0: f * 1.34, dur: 0.05, vol: 0.07, at: 0.03, attack: 0.002 });
     } },
-    warn: { label: 'Suspicion running high (polite two-note notice)', gap: 0.35, make: function (c) {
-      tone(c, { f0: 784, dur: 0.1, vol: 0.14 });
-      tone(c, { f0: 622, dur: 0.16, vol: 0.14, at: 0.11 });
+    warn: { label: 'Security closing in (short klaxon blip)', gap: 0.35, make: function (c) {
+      [0, 0.13].forEach(function (at) {
+        tone(c, { type: 'sawtooth', f0: 520, f1: 780, dur: 0.11, vol: 0.1, at: at, attack: 0.01 });
+        tone(c, { type: 'square', f0: 520, f1: 780, dur: 0.11, vol: 0.06, at: at, attack: 0.01 });
+        tone(c, { type: 'triangle', f0: 260, f1: 390, dur: 0.11, vol: 0.14, at: at, attack: 0.01 });
+      });
     } },
     warnCaptcha: { label: 'Captcha arriving (checkbox ticks)', gap: 0.3, make: function (c) {
       noise(c, { filter: 'highpass', f0: 3500, dur: 0.02, vol: 0.14 });
@@ -122,9 +127,12 @@ window.GAME = window.GAME || {};
       noise(c, { filter: 'highpass', f0: 3000, dur: 0.015, vol: 0.08 });
       tone(c, { f0: 990, dur: 0.08, vol: 0.14, attack: 0.002 });
     } },
-    start: { label: 'Round starts (app sign-in chime)', gap: 0.5, make: function (c) {
-      tone(c, { f0: 659, dur: 0.14, vol: 0.16 });
-      tone(c, { f0: 988, dur: 0.3, vol: 0.18, at: 0.13 });
+    start: { label: 'Round starts (punchy GO hit)', gap: 0.5, make: function (c) {
+      noise(c, { filter: 'lowpass', f0: 2500, f1: 300, dur: 0.1, vol: 0.25 });
+      tone(c, { f0: 160, f1: 55, dur: 0.2, vol: 0.34, attack: 0.003 });
+      tone(c, { type: 'sawtooth', f0: 523, dur: 0.3, vol: 0.1, attack: 0.01 });
+      tone(c, { type: 'sawtooth', f0: 784, dur: 0.3, vol: 0.08, attack: 0.01 });
+      tone(c, { type: 'triangle', f0: 1047, dur: 0.32, vol: 0.16, attack: 0.01 });
     } },
     tip: { label: 'Tip-off sent to the rival (cheeky spring boing)', gap: 0.15, make: function (c) {
       tone(c, { type: 'triangle', f0: 330, f1: 990, dur: 0.09, vol: 0.2, attack: 0.004 });
