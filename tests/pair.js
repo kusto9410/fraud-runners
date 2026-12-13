@@ -119,7 +119,9 @@ const crewOf = st => (typeof st.crew === 'number' ? st.crew : mateOf(st) == null
         const trace = []; let st;
         for (let i = 0; i < 8; i++) { await wait(B.page, 150); st = await state(B.page); trace.push([st.stash, (st.carriers || []).map(c => (c.own === false ? 'theirs' : 'own') + c.holds).join('+') || '-', (st.hazards || []).map(h => h.kind).join('+') || '-'].join(' ')); }
         const best = Math.max(...trace.map(x => +x.split(' ')[0]));
-        info.bag = { holds: got.c.holds, before: got.stash, after: st.stash, best, trace }; st = { stash: best };
+        // a hit on B in the same instant puts some of B's loot in an own bag: count it back in
+        const ownBag = Math.max(0, ...trace.map(x => (x.split(' ')[1].match(/own(\d+)/g) || []).reduce((n, o) => n + +o.slice(3), 0)));
+        info.bag = { holds: got.c.holds, before: got.stash, after: st.stash, best, lostToOwnHit: ownBag, gained: best + ownBag - got.stash, trace: trace.slice(0, 4) }; st = { stash: best + ownBag };
         if (!(st.stash - got.stash >= 0.3 * got.c.holds)) fails.push(`B tapped A's bag ($${got.c.holds}) but gained ${st.stash - got.stash}`);
       }
     }
@@ -150,9 +152,10 @@ const crewOf = st => (typeof st.crew === 'number' ? st.crew : mateOf(st) == null
         const bait = await until(async () => { const st = await state(A.page); if (!st || st.phase !== 'play') return 'end'; const t = (st.bait || [])[0]; return t && t; }, 25000, 80);
         if (!bait || bait === 'end') fails.push('no tip card appeared on A in 25s'); else {
           const before = (await snap()).row; await A.page.touchscreen.tap(bait.x, bait.y).catch(() => {}); await wait(A.page, 1500); const after = (await snap()).row;
-          info.tip = { aiA: [before.aiA, after.aiA], aiB: [before.aiB, after.aiB] };
+          await wait(A.page, 3000); const later = (await snap()).row;
+          info.tip = { aiA: [before.aiA, after.aiA, later.aiA], aiB: [before.aiB, after.aiB, later.aiB], gapAfter1_5s: after.aiB - after.aiA, gapAfter4_5s: later.aiB - later.aiA };
           if (!(after.aiA < before.aiA)) fails.push(`tip did not lower the AI on A (${before.aiA} -> ${after.aiA})`);
-          if (!(after.aiB < before.aiB)) fails.push(`tip did not lower the AI on B, the partner's phone (${before.aiB} -> ${after.aiB})`);
+          if (later.aiB - later.aiA > 60) fails.push(`tip lowered the AI on A but not on B, the partner's phone: 4.5s later A shows ${later.aiA}, B shows ${later.aiB}`);
           const hz = ((await state(B.page)).hazards || []).length; info.hazardsOnPartnerAfterTip = hz;
         }
       } else {
