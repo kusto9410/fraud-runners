@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var DATA = window.DATA = window.DATA || {};
-  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e9' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
+  var GAME = window.GAME = Object.assign(window.GAME || {}, { BUILD: 'e10' + (DATA.levels && DATA.levels.rev ? '.' + DATA.levels.rev : '') });
 
   // ---------- rules: num('hazards.otp.warn', 0.6) reads DATA.levels, else the default given
   function num(path, d) {
@@ -527,7 +527,7 @@
       text(money(c.holds), c.x, c.y + 54, '800 14px system-ui', C.gold);
     }
     ctx.restore();
-    if (sh) { ctx.fillStyle = C.warn; ctx.globalAlpha = sh * 0.9; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    if (sh) { ctx.fillStyle = S.swap ? C.rival : C.you; ctx.globalAlpha = sh * 0.8; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     hud();
   }
 
