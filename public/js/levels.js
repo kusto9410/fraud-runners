@@ -1,7 +1,7 @@
 // Rules table for Fraud Runners. Owner: game lead. Every tunable number lives here.
 window.DATA = window.DATA || {};
 window.DATA.levels = {
-  rev: 'r4',             // bump on every rules change; the engine appends it to GAME.BUILD
+  rev: 'r5',             // bump on every rules change; the engine appends it to GAME.BUILD
   round: {
     secs: 60,          // length of one round
     hardCap: 75,       // the round is force-ended here whatever happens
@@ -86,7 +86,7 @@ window.DATA.levels = {
     tipEvery: 17         // seconds between the ghost sending the player a captcha
   },
 
-  crowdGoal: 1000000,    // dollars the whole room drains together
+  crowdGoal: 250000,     // dollars the whole room drains together
 
   sync: {
     paired: 500,         // ms between syncs while two real players are in a round

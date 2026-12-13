@@ -14,6 +14,7 @@ const { site, browser, phone, state, build, practise } = require('./lib');
   const s = await site(process.argv[2]), b = await browser(), g = await phone(b, s.base, ''), { page, errors } = g;
   await page.waitForTimeout(600);
   const bld = await build(page);
+  const cfg = await page.evaluate(() => { try { const h = (DATA.levels.hazards || (DATA.levels.round || {}).hazards || {}); return { gapCalm: h.gapCalm, gapHot: h.gapHot, otpWarn: (h.otp || {}).warn, captchaWarn: (h.captcha || {}).warn }; } catch (e) { return null; } });
   let st = await practise(page);
   const kinds = {}, seen = {}, bags = { out: 0, tapped: 0, paidBack: 0, left: 0, toRival: 0, held: 0 };
   const K = k => (kinds[k] = kinds[k] || { seen: 0, landed: 0, warned: 0 });
@@ -66,7 +67,7 @@ const { site, browser, phone, state, build, practise } = require('./lib');
   const errs = [...new Set(errors)];
   bags.held = Math.round(bags.held);
   const mine = +(end.stash != null ? end.stash : prev.stash) || 0, theirs = +((end.rival || prev.rival || {}).stash) || 0;
-  const line = { build: bld, check: 'hazards:' + mode, ok: !fails.length && !errs.length, secs, loot: mine, rivalLoot: theirs, peakSuspicion: peak, taps, kinds, bags, fails, errors: errs.slice(0, 6) };
+  const line = { build: bld, check: 'hazards:' + mode, cfg, ok: !fails.length && !errs.length, secs, loot: mine, rivalLoot: theirs, peakSuspicion: peak, taps, kinds, bags, fails, errors: errs.slice(0, 6) };
   fs.mkdirSync(path.join(process.cwd(), 'reports'), { recursive: true });
   fs.appendFileSync(path.join(process.cwd(), 'reports', 'runs.jsonl'), JSON.stringify({ build: bld, run: Math.random().toString(36).slice(2, 8), source: 'bot:' + (mode === 'still' ? 'standstill' : 'keepmoving'),
     stage: 'round', outcome: mine > theirs ? 'won' : mine < theirs ? 'lost' : 'draw', secs, score: mine, loot: mine, rivalLoot: theirs, hits: total, hazards: launched, bagsLost: bags.left, bagsTackled: bags.paidBack, peakSuspicion: peak, mode: 'ghost' }) + '\n');
