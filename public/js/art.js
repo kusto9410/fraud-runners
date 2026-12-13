@@ -42,17 +42,19 @@
       line('M29 22h20', C.ink) + line('M29 28h12', C.hair) +
       '<g fill="' + C.blue + '"><rect x="12" y="42" width="7" height="6" rx="1.5"/><rect x="22" y="38" width="7" height="10" rx="1.5"/><rect x="32" y="34" width="7" height="14" rx="1.5"/><rect x="42" y="38" width="7" height="10" rx="1.5" opacity=".35"/></g>') },
     vault: { label: 'The Vault', svg: svg(
-      '<rect x="4" y="6" width="56" height="56" rx="10" fill="' + C.ink + '" opacity=".12"/>' +
-      '<rect x="4" y="4" width="56" height="56" rx="10" fill="' + C.ink + '"/>' +
-      '<circle cx="32" cy="32" r="20" fill="none" stroke="' + C.gold + '" stroke-width="4"/>' +
-      line('M32 16v32M16 32h32M21 21l22 22M43 21L21 43', C.gold, 3) +
-      '<circle cx="32" cy="32" r="8" fill="' + C.ink + '" stroke="' + C.gold + '" stroke-width="3"/><circle cx="32" cy="32" r="2.5" fill="' + C.gold + '"/>') },
+      '<rect x="3" y="5" width="58" height="58" rx="10" fill="' + C.ink + '" opacity=".12"/>' +
+      '<rect x="3" y="3" width="58" height="58" rx="10" fill="' + C.ink + '"/>' +
+      '<rect x="57" y="14" width="6" height="10" rx="2" fill="' + C.gold + '"/><rect x="57" y="40" width="6" height="10" rx="2" fill="' + C.gold + '"/>' +
+      '<circle cx="31" cy="32" r="23" fill="' + C.gold + '"/>' +
+      '<circle cx="31" cy="32" r="17" fill="none" stroke="' + C.ink + '" stroke-width="2" stroke-dasharray="2 4.500"/>' +
+      '<circle cx="31" cy="32" r="12" fill="' + C.ink + '"/>' +
+      line('M36 27c-1.500-3-10-3-10 1.500s10 2.500 10 7-8.500 4.500-10 1.500M31 22v20', C.gold, 3)) },
     terms: { label: 'Terms & Conditions (hide here)', svg: svg(
-      '<rect x="9" y="6" width="46" height="54" rx="7" fill="' + C.ink + '" opacity=".08"/>' +
-      '<rect x="9" y="4" width="46" height="54" rx="7" fill="' + C.greySoft + '" ' + H + '/>' +
-      line('M16 13h22', C.grey, 3.5) +
-      line('M16 21h32M16 26h32M16 31h32M16 36h32M16 41h20', C.hair, 2) +
-      '<rect x="16" y="46" width="8" height="8" rx="2" fill="#fff" stroke="' + C.grey + '" stroke-width="1.5"/>' + line('M28 50h18', C.grey, 2.5)) },
+      '<rect x="7" y="6" width="50" height="54" rx="7" fill="' + C.ink + '" opacity=".08"/>' +
+      '<rect x="7" y="4" width="50" height="54" rx="7" fill="' + C.greySoft + '" ' + H + '/>' +
+      '<text x="32" y="25" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="17" fill="' + C.grey + '">T&amp;C</text>' +
+      line('M14 33h36M14 38h36M14 43h36', C.hair, 2) +
+      '<rect x="14" y="48" width="7" height="7" rx="2" fill="#fff" stroke="' + C.grey + '" stroke-width="1.5"/>' + line('M25 51.500h16', C.grey, 2.500)) },
     tip: { label: 'Cashback (bait)', svg: svg(
       '<rect x="6" y="19" width="52" height="30" rx="15" fill="' + C.ink + '" opacity=".08"/>' +
       '<rect x="6" y="17" width="52" height="30" rx="15" fill="' + C.blue + '"/>' +
