@@ -79,3 +79,15 @@ button{background:#FFC233;color:#0B1226}
 #hud .row:first-child{align-items:flex-end}
 #tip{padding:0 54px 0 10px;font-size:15px}
 #tip span{max-width:100%}
+/* crew bar: your loot then your partner's, one total */
+.bar:not(.rv):not(.thin){display:flex}
+#qbar{border-radius:11px 0 0 11px;flex:none}
+#pbar{background:var(--rival);border-radius:0 11px 11px 0;flex:none}
+.bar.rv i{background:#B9A7FF}
+#rivname{color:#B9A7FF}
+/* humans vs the AI: one tug-of-war bar */
+#crowd .bar{height:16px;background:#9B6BFF;position:relative;overflow:hidden;border-radius:8px}
+#crowd .bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#0B1226;opacity:.7}
+#crowdfill{background:#FF5A4F;border-right:4px solid #fff;border-radius:0;box-sizing:content-box}
+.bar.rv i{background:#9B6BFF}
+#rivname{color:#9B6BFF}
