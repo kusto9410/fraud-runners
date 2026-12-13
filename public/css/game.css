@@ -57,3 +57,4 @@ button.ghost{font-size:15px;padding:10px 28px}
 #crowd[hidden]{display:none}
 #crowd .bar{margin-top:5px;height:10px;flex:none}
 #crowdfill{background:var(--accent)}
+#crowdline{white-space:pre-line}
